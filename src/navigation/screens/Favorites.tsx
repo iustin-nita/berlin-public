@@ -2,7 +2,7 @@ import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FlatList, Pressable, StyleSheet, View, Text as RNText } from 'react-native';
 import { Text } from '@react-navigation/elements';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useFavorites, FavoriteItem } from '../../favorites/FavoritesContext';
@@ -12,6 +12,7 @@ import { getCategoryByKey } from '../../constants/categories';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { useTheme } from '../../hooks/useTheme';
 import { getCurrentLngLat } from '../../utils/currentPosition';
+import { requestPosition } from '../../utils/requestPosition';
 
 type SortOption = 'distance' | 'recent';
 
@@ -38,17 +39,21 @@ export function Favorites() {
     if (sortLoaded) AsyncStorage.setItem('favorites:sort:v1', JSON.stringify({ by: sortBy, order: sortOrder })).catch(() => {});
   }, [sortBy, sortOrder, sortLoaded]);
 
-  // Get user location for distance sorting
-  React.useEffect(() => {
-    (async () => {
-      try {
-        const { status } = await Location.getForegroundPermissionsAsync();
-        if (status === 'granted') {
-          setUserLocation(await getCurrentLngLat());
-        }
-      } catch {}
-    })();
-  }, []);
+  // Get user location for distances each time the tab opens
+  useFocusEffect(
+    React.useCallback(() => {
+      let isFocused = true;
+      (async () => {
+        try {
+          const { granted } = await Location.getForegroundPermissionsAsync();
+          if (!granted) return;
+          const position = await getCurrentLngLat();
+          if (isFocused) setUserLocation(position);
+        } catch {}
+      })();
+      return () => { isFocused = false; };
+    }, [])
+  );
 
   const handleNavigateToMap = React.useCallback((item: FavoriteItem) => {
     navigateToFeature(item);
@@ -93,7 +98,12 @@ export function Favorites() {
     { value: 'distance', label: 'Distance', icon: 'navigation' },
   ];
 
-  const handleSortPress = React.useCallback((option: SortOption) => {
+  const handleSortPress = React.useCallback(async (option: SortOption) => {
+    if (option === 'distance' && !userLocation) {
+      const position = await requestPosition();
+      if (!position) return;
+      setUserLocation(position);
+    }
     if (sortBy === option) {
       // Toggle order if same option is clicked
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
@@ -102,11 +112,11 @@ export function Favorites() {
       setSortBy(option);
       setSortOrder(option === 'recent' ? 'desc' : 'asc');
     }
-  }, [sortBy, sortOrder]);
+  }, [sortBy, sortOrder, userLocation]);
 
   const renderHeader = React.useCallback(() => (
     <View style={styles.header}>
-      <Text style={[styles.headerTitle, { color: colors.ink }]}>Favourites</Text>
+      <Text style={[styles.headerTitle, { color: colors.ink }]}>Favorites</Text>
       <RNText style={[styles.headerCount, { color: colors.muted }]}>
         {favorites.length} saved place{favorites.length === 1 ? '' : 's'}
       </RNText>
@@ -118,8 +128,8 @@ export function Favorites() {
           <Pressable
             key={option.value}
             style={[styles.sortButton, { backgroundColor: colors.surfaceSecondary }, active && styles.sortButtonActive]}
-            disabled={option.value === 'distance' && !userLocation}
-            accessibilityState={{ selected: active, disabled: option.value === 'distance' && !userLocation }}
+            hitSlop={{ top: 9, bottom: 9 }}
+            accessibilityState={{ selected: active }}
             onPress={() => handleSortPress(option.value)}
             accessibilityRole="button"
           >
@@ -145,7 +155,7 @@ export function Favorites() {
       })}
       </View>
     </View>
-  ), [sortBy, sortOrder, handleSortPress, favorites.length, colors, userLocation]);
+  ), [sortBy, sortOrder, handleSortPress, favorites.length, colors]);
 
   const renderItem = ({ item }: { item: FavoriteItem & { distance: number; distanceText?: string | null } }) => {
     const cat = getCategoryByKey(item.type ?? 'drinking');
@@ -177,13 +187,14 @@ export function Favorites() {
           <RNText style={[styles.meta, { color: colors.textSecondary }]}>{typeInfo.label}</RNText>
           {item.distanceText ? (
             <View style={styles.distanceRow}>
-              <Feather name="navigation" size={14} color="#1a56db" style={{ marginRight: 4 }} />
-              <RNText style={styles.distance}>{item.distanceText}</RNText>
+              <Feather name="navigation" size={14} color={colors.accent} style={{ marginRight: 4 }} />
+              <RNText style={[styles.distance, { color: colors.accent }]}>{item.distanceText}</RNText>
             </View>
           ) : null}
         </View>
         <Pressable
           style={styles.favButton}
+          hitSlop={8}
           onPress={(e) => {
             e.stopPropagation();
             toggleFavorite(item);

@@ -1,6 +1,6 @@
 # Privacy Policy for Berlin Public
 
-**Last updated:** October 1, 2026
+**Last updated:** December 22, 2026
 
 Berlin Public is provided by Iustin Nita (Blob Studio). You can contact us at contact@blobstudio.dev about privacy, access to your data, or deletion requests.
 
@@ -8,11 +8,11 @@ Berlin Public is provided by Iustin Nita (Blob Studio). You can contact us at co
 
 Location access is optional and is requested while you use the app. Your location is used on your device to position the map and calculate straight-line distances to amenities. The app does not send your live location to our community reporting database. You can deny or revoke location access in your device settings and continue browsing Berlin's amenities.
 
-Address searches use your device's geocoding service, which may send your search to Apple or Google. Loading a map requests tiles for the area you view from OpenFreeMap. When you open directions, the destination is passed to your chosen navigation app; that app handles its own location permissions and data processing.
+Address searches use your device's geocoding service, which may send your search to Apple or Google. Loading a map requests tiles for the area you view from OpenFreeMap. If you allow location access, this includes the area around you when you are in Berlin. When you open directions, the destination is passed to your chosen navigation app; that app handles its own location permissions and data processing.
 
 ## Community reports
 
-No account is required. When you report an amenity as working or not working, the app sends the amenity's identifier and coordinates, your selected status, and a randomly generated installation identifier to our Cloudflare Workers API. The API records the submission time and stores the report in Cloudflare D1. This identifier lets a later report replace your previous report for the same amenity. It is not your advertising identifier, name, email address, or live location. Public status responses include shared totals, the latest report's status and time, and your own vote; they do not include other installation identifiers or individual report rows.
+No account is required. When you open an amenity, the app sends the amenity's identifier and a randomly generated installation identifier to our Cloudflare Workers API, to load the shared status and your own earlier report. When you report an amenity as working or not working, the app sends the amenity's identifier and coordinates, your selected status, and the same installation identifier. The API records the submission time and stores the report in Cloudflare D1. This identifier lets a later report replace your previous report for the same amenity. It is not your advertising identifier, name, email address, or live location. Public status responses include shared totals, the latest report's status and time, and your own vote; they do not include other installation identifiers or individual report rows.
 
 Earlier app builds use Supabase. Existing reports are migrated to D1 with their installation identifiers and timestamps so your prior vote remains associated with the same installation after an app update. The legacy Supabase project and private migration backups may retain existing reports during the transition; deletion requests also cover these copies. Please update the app to use the replacement service.
 

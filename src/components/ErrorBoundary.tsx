@@ -48,6 +48,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 32,
     gap: 12,
+    // Fixed light surface: the text below is dark in both colour schemes.
+    backgroundColor: '#ffffff',
   },
   title: { fontSize: 18, fontWeight: '700', color: '#0f172a' },
   message: { color: '#64748b', textAlign: 'center' },

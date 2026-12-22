@@ -142,24 +142,19 @@ export function Onboarding() {
     },
   );
 
-  // Keep the same slide in view when the window size changes.
-  const visibleIndex = useRef(0);
-  visibleIndex.current = currentIndex;
+  // Keep the same slide in view when the window size changes. Only the user's own
+  // swipes and taps set this; the visible index is briefly wrong during a rotation.
+  const chosenIndex = useRef(0);
   useEffect(() => {
-    const index = visibleIndex.current;
     const frame = requestAnimationFrame(() => {
-      scrollViewRef.current?.scrollTo({ x: width * index, animated: false });
+      scrollViewRef.current?.scrollTo({ x: width * chosenIndex.current, animated: false });
     });
     return () => cancelAnimationFrame(frame);
   }, [width]);
 
   const handleNext = () => {
-    if (currentIndex < slides.length - 1) {
-      scrollViewRef.current?.scrollTo({
-        x: width * (currentIndex + 1),
-        animated: true,
-      });
-    }
+    chosenIndex.current = Math.min(currentIndex + 1, slides.length - 1);
+    scrollViewRef.current?.scrollTo({ x: width * chosenIndex.current, animated: true });
   };
 
   // App Review 5.1.1(iv): every exit from onboarding must lead to the system
@@ -186,7 +181,7 @@ export function Onboarding() {
         <BrandMark imageSize={26} spacing={8} textStyle={styles.brandText} />
         {!isLastSlide && (
           <TouchableOpacity onPress={handleFinish} accessibilityRole="button" hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}>
-            <Text style={styles.skipText}>Skip</Text>
+            <Text style={[styles.skipText, { color: colors.accent }]}>Skip</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -197,6 +192,9 @@ export function Onboarding() {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onScroll={scrollHandler}
+        onMomentumScrollEnd={(event) => {
+          chosenIndex.current = Math.min(Math.round(event.nativeEvent.contentOffset.x / width), slides.length - 1);
+        }}
         scrollEventThrottle={16}
         style={styles.scrollView}
       >

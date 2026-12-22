@@ -40,8 +40,8 @@ export function ListViewItem({ item, userLocation, onPress }: ListViewItemProps)
       </View>
       {distanceText ? (
         <View style={styles.distanceCol}>
-          <Feather name="navigation" size={12} color="#1a56db" />
-          <Text style={styles.distanceText}>{distanceText}</Text>
+          <Feather name="navigation" size={12} color={colors.accent} />
+          <Text style={[styles.distanceText, { color: colors.accent }]}>{distanceText}</Text>
         </View>
       ) : null}
     </Pressable>

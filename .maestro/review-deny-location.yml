@@ -18,6 +18,17 @@ appId: com.blobstudio.berlinpublic
 - assertVisible: Your Location
 - assertNotVisible: Skip
 - takeScreenshot: deny-02-location-slide
+# iPad rotates here, iPhone stays in portrait. Skip must never appear beside this message.
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- assertVisible: Your Location
+- assertVisible: Continue
+- assertNotVisible: Skip
+- takeScreenshot: deny-02b-location-slide-rotated
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible: Your Location
+- assertNotVisible: Skip
 - tapOn: Continue
 # The system prompt must appear; it is the 5.1.1(iv) rejection.
 - extendedWaitUntil:
@@ -61,8 +72,8 @@ appId: com.blobstudio.berlinpublic
 - takeScreenshot: deny-07-favorites
 - tapOn: "Map, .*"
 - tapOn: Open settings
-- assertVisible: Contact support
-- assertVisible: Privacy policy
+- assertVisible: "Contact.*"
+- assertVisible: "Privacy policy.*"
 - takeScreenshot: deny-08-settings
 - tapOn: Close
 - tapOn: Recenter map to my location

@@ -20,11 +20,11 @@ function openLink(url: string, failureMessage: string) {
 
 export function Settings() {
   const navigation = useNavigation<any>();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { markerStyle, setMarkerStyle } = usePreferences();
 
   const handleShowTutorial = async () => {
-    await AsyncStorage.removeItem('hasCompletedOnboarding:v1');
+    await AsyncStorage.removeItem('hasCompletedOnboarding:v1').catch(() => {});
     navigation.reset({ index: 0, routes: [{ name: 'Onboarding' }] });
   };
 
@@ -42,8 +42,8 @@ export function Settings() {
           colors={colors}
           icon={<Feather name="info" size={17} color={palette.blue} />}
           label="About & data sources"
-          value="Berlin Open Data"
-          onPress={() => openLink('https://daten.berlin.de', 'Could not open Berlin Open Data')}
+          value="Geoportal Berlin"
+          onPress={() => openLink('https://www.berlin.de/sen/sbw/stadtdaten/geoportal/', 'Could not open Geoportal Berlin')}
         />
         <Row
           colors={colors}
@@ -55,7 +55,8 @@ export function Settings() {
         <Row
           colors={colors}
           icon={<Feather name="mail" size={17} color={palette.blue} />}
-          label="Contact support"
+          label="Contact"
+          value={SUPPORT_EMAIL}
           onPress={() => openLink(`mailto:${SUPPORT_EMAIL}`, `Write to ${SUPPORT_EMAIL}`)}
         />
         <Row
@@ -83,9 +84,17 @@ export function Settings() {
       ) : null}
 
       <View style={styles.footer}>
-        <Image source={logoSource} style={styles.footerLogo} />
+        <Image source={logoSource} style={[styles.footerLogo, isDark && { backgroundColor: '#ffffff', borderRadius: 6 }]} />
         <Text style={[styles.footerText, { color: colors.faint }]}>Berlin Public · Made in Kreuzberg</Text>
         <Text style={[styles.footerCredit, { color: colors.faint }]}>Amenity data © Geoportal Berlin</Text>
+        <Pressable
+          onPress={() => openLink('https://creativecommons.org/licenses/by/4.0/', 'Could not open the licence')}
+          accessibilityRole="link"
+        >
+          <Text style={[styles.footerCredit, { color: colors.faint }]}>
+            Bathing water: Geoportal Berlin / Badegewässerqualität, CC BY 4.0, adapted
+          </Text>
+        </Pressable>
         <Text style={[styles.footerCredit, { color: colors.faint }]}>Map © OpenStreetMap contributors · OpenMapTiles · OpenFreeMap</Text>
       </View>
     </ScrollView>
@@ -174,5 +183,5 @@ const styles = StyleSheet.create({
   footer: { alignItems: 'center', marginTop: 6, gap: 8 },
   footerLogo: { width: 30, height: 30, resizeMode: 'contain' },
   footerText: { fontSize: 12.5 },
-  footerCredit: { fontSize: 11.5 },
+  footerCredit: { fontSize: 11.5, textAlign: 'center' },
 });

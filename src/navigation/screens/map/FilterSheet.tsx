@@ -20,7 +20,7 @@ type FilterSheetProps = {
 };
 
 export function FilterSheet({ visible, activeCategories, onToggle, setCategories, onClose }: FilterSheetProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const ref = React.useRef<BottomSheet>(null);
   const allSelected = activeCategories.size === CATEGORY_LIST.length;
 
@@ -57,7 +57,7 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
             onPress={() => { lightImpact(); setCategories(allSelected ? [...DEFAULT_ACTIVE_CATEGORIES] : CATEGORY_LIST.map((c) => c.key)); }}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={styles.action}>{allSelected ? 'Reset' : 'Select all'}</Text>
+            <Text style={[styles.action, { color: colors.accent }]}>{allSelected ? 'Reset' : 'Select all'}</Text>
           </Pressable>
         </View>
 
@@ -76,7 +76,7 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
                 ]}
               >
                 <View style={[styles.iconBox, { backgroundColor: active ? cat.color : colors.surface, borderColor: active ? cat.color : colors.hairline }]}>
-                  <CategoryIcon categoryKey={cat.key} size={19} color={active ? '#ffffff' : cat.color} />
+                  <CategoryIcon categoryKey={cat.key} size={19} color={active ? '#ffffff' : isDark ? colors.ink2 : cat.color} />
                 </View>
                 <Text style={[styles.cardLabel, { color: active ? '#0f172a' : colors.ink }]} numberOfLines={1}>{cat.label}</Text>
               </Pressable>

@@ -7,6 +7,11 @@ type ChoiceBarProps = {
   onPick: (f: FeatureProps) => void;
 };
 
+/** Name of a place in the chooser. Chargers add their power, because many share one address. */
+export function getChoiceLabel({ title, evCharging }: FeatureProps): string {
+  return evCharging?.powerKw != null ? `${title} · ${evCharging.powerKw} kW` : title;
+}
+
 export function ChoiceBar({ candidates, onPick }: ChoiceBarProps) {
   if (candidates.length <= 1) return null;
   return (
@@ -16,7 +21,7 @@ export function ChoiceBar({ candidates, onPick }: ChoiceBarProps) {
         {candidates.map((c) => (
           <Pressable key={c.id} style={styles.choiceItem} onPress={() => onPick(c)}>
             <Text numberOfLines={1} style={styles.choiceText}>
-              {c.evCharging?.powerKw != null ? `${c.title} · ${c.evCharging.powerKw} kW` : c.title}
+              {getChoiceLabel(c)}
             </Text>
           </Pressable>
         ))}

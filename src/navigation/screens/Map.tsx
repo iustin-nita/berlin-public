@@ -10,7 +10,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import React from 'react';
-import { ActivityIndicator, Alert, FlatList, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BottomSheet from '@gorhom/bottom-sheet';
@@ -20,7 +20,7 @@ import { FeatureProps } from '../../types/api';
 import { openDirections } from './map/navigationIntents';
 import { MapTopChrome } from './map/MapTopChrome';
 import { FilterSheet } from './map/FilterSheet';
-import { ChoiceBar } from './map/ChoiceBar';
+import { ChoiceBar, getChoiceLabel } from './map/ChoiceBar';
 import { RecenterButton } from './map/RecenterButton';
 import { DetailsSheet } from './map/DetailsSheet';
 import { MapHint } from './map/MapHint';
@@ -33,6 +33,7 @@ import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { MapScaleBar } from './map/MapScaleBar';
 import { isInBerlin } from '../../utils/location';
 import { getCurrentLngLat } from '../../utils/currentPosition';
+import { requestPosition } from '../../utils/requestPosition';
 import { CATEGORIES, CategoryKey, CATEGORY_LIST } from '../../constants/categories';
 import { markerImages as buildMarkerImages, MARKER_ICON_SIZE } from '../../constants/markerAssets';
 import { usePreferences } from '../../preferences/PreferencesContext';
@@ -43,6 +44,7 @@ import { getWalkingInfo, haversineDistance } from './map/utils';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 const BERLIN_CENTER: [number, number] = [13.405, 52.52];
+const INITIAL_ZOOM = 12;
 
 export function MapScreen() {
   const { isDark, colors } = useTheme();
@@ -79,7 +81,7 @@ export function MapScreen() {
 
   const cameraRef = React.useRef<CameraRef>(null);
   const sourceRef = React.useRef<GeoJSONSourceRef>(null);
-  const [cameraZoom, setCameraZoom] = React.useState<number>(3);
+  const [cameraZoom, setCameraZoom] = React.useState<number>(INITIAL_ZOOM);
   const [cameraCenter, setCameraCenter] = React.useState<[number, number]>(BERLIN_CENTER);
   const hasInitiallyCentered = React.useRef(false);
   const hasHandledPendingFeature = React.useRef(false);
@@ -100,19 +102,24 @@ export function MapScreen() {
     [userLocation, selected]
   );
 
+  // Read the position at start and whenever the app returns to the foreground,
+  // because permission may have changed in Settings and the user has usually moved.
   React.useEffect(() => {
     let isMounted = true;
-    (async () => {
+    const updateLocation = async () => {
       try {
-        const { status } = await Location.getForegroundPermissionsAsync();
-        if (status === 'granted') {
-          setHasLocationPermission(true);
-          const position = await getCurrentLngLat();
-          if (isMounted) setUserLocation(position);
-        }
+        const { granted } = await Location.getForegroundPermissionsAsync();
+        if (isMounted) setHasLocationPermission(granted);
+        if (!granted) return;
+        const position = await getCurrentLngLat();
+        if (isMounted) setUserLocation(position);
       } catch {}
-    })();
-    return () => { isMounted = false; };
+    };
+    updateLocation();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') updateLocation();
+    });
+    return () => { isMounted = false; subscription.remove(); };
   }, []);
 
   // Check if user is outside Berlin boundaries
@@ -177,12 +184,17 @@ export function MapScreen() {
     }
   }, [selected]);
 
+  // The initial zoom must not pull the camera away from something the user chose.
+  const flyTo = React.useCallback((center: [number, number], zoom: number, duration: number) => {
+    hasInitiallyCentered.current = true;
+    cameraRef.current?.flyTo({ center, zoom, duration });
+  }, []);
+
   // Handle navigation from Favorites to Map: fly to feature and select it
   React.useEffect(() => {
     if (pendingFeature && styleLoaded && cameraRef.current) {
       setViewMode('map');
       hasHandledPendingFeature.current = true;
-      hasInitiallyCentered.current = true;
 
       // Ensure the category for this feature is active
       const featureType = pendingFeature.type as CategoryKey | undefined;
@@ -194,15 +206,11 @@ export function MapScreen() {
         setSelected(found || pendingFeature);
       }
 
-      cameraRef.current?.flyTo({
-        center: pendingFeature.coordinates,
-        zoom: 15,
-        duration: 800,
-      });
+      flyTo(pendingFeature.coordinates, 15, 800);
 
       clearPendingFeature();
     }
-  }, [pendingFeature, styleLoaded, features, activeCategories, clearPendingFeature, toggleCategory]);
+  }, [pendingFeature, styleLoaded, features, activeCategories, clearPendingFeature, toggleCategory, flyTo]);
 
   const featureCollection = React.useMemo(() => {
     return {
@@ -236,57 +244,39 @@ export function MapScreen() {
     const [lng, lat] = selected.coordinates;
     try {
       await openDirections({ latitude: lat, longitude: lng, name: selected.title });
-    } catch (e) {
-      if (__DEV__) console.warn('[Map] Failed to open navigation', e);
+    } catch {
+      toast.error('Could not open a maps app');
     }
   }, [selected]);
 
   const handleRecenter = React.useCallback(async () => {
-    try {
-      if (!styleLoaded) return;
-      if (!hasLocationPermission) {
-        const current = await Location.getForegroundPermissionsAsync();
-        const { status } = current.canAskAgain ? await Location.requestForegroundPermissionsAsync() : current;
-        if (status !== 'granted') {
-          // Respect a choice the user made just now; only explain Settings on a later tap.
-          if (current.canAskAgain) return;
-          Alert.alert('Location access is off', 'Enable location in Settings to find amenities near you. You can still browse Berlin without it.', [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Open Settings', onPress: () => { Linking.openSettings(); } },
-          ]);
-          return;
-        }
-        setHasLocationPermission(true);
-      }
-      // Always ask again: the user has usually moved since the last fix.
-      const position = await getCurrentLngLat();
-      setUserLocation(position);
-      const nearby = isInBerlin(position[1], position[0]);
-      cameraRef.current?.flyTo({
-        center: nearby ? position : BERLIN_CENTER,
-        zoom: nearby ? Math.max(cameraZoom, 14) : 12,
-        duration: 600,
-      });
-      if (!nearby) {
-        toast('You are outside Berlin', { description: 'Showing the city centre, because all amenities are in Berlin.' });
-      }
-    } catch (e) {
-      if (__DEV__) console.warn('[Map] Failed to recenter', e);
-      toast.error('Location not found', { description: 'Check that Location Services are on, then try again.' });
+    const position = await requestPosition();
+    if (!position) return;
+    setHasLocationPermission(true);
+    setUserLocation(position);
+    if (isInBerlin(position[1], position[0])) {
+      flyTo(position, Math.max(cameraZoom, 14), 600);
+    } else {
+      flyTo(BERLIN_CENTER, INITIAL_ZOOM, 600);
+      toast('You are outside Berlin', { description: 'Showing the city centre, because all amenities are in Berlin.' });
     }
-  }, [styleLoaded, hasLocationPermission, cameraZoom]);
+  }, [cameraZoom, flyTo]);
+
+  const handleToggleCategory = React.useCallback((key: CategoryKey) => {
+    if (activeCategories.size === 1 && activeCategories.has(key)) {
+      toast('Keep at least one category on');
+      return;
+    }
+    toggleCategory(key);
+  }, [activeCategories, toggleCategory]);
 
   // Search result handler: fly camera to geocoded coords
   const handleSearchResult = React.useCallback((coords: [number, number]) => {
     setViewMode('map');
     setSelected(null);
     setCandidates([]);
-    cameraRef.current?.flyTo({
-      center: coords,
-      zoom: 15,
-      duration: 800,
-    });
-  }, []);
+    flyTo(coords, 15, 800);
+  }, [flyTo]);
 
   const getFeatureCoordinate = React.useCallback((f: any): [number, number] | null => {
     let coords: any = f?.geometry?.coordinates;
@@ -404,8 +394,8 @@ export function MapScreen() {
   }, [features, userLocation]);
 
   // The card explains the problem and offers Retry, so other banners stay hidden with it.
-  const showStateCard = !loading && viewMode === 'map' && !selected && !filterOpen
-    && (mapLoadFailed || Boolean(error && !hasCachedData));
+  const showStateCard = viewMode === 'map' && !selected && !filterOpen
+    && (mapLoadFailed || Boolean(!loading && error && !hasCachedData));
 
   const handleToggleView = React.useCallback(() => {
     lightImpact();
@@ -416,12 +406,8 @@ export function MapScreen() {
     lightImpact();
     setSelected(item);
     setViewMode('map');
-    cameraRef.current?.flyTo({
-      center: item.coordinates,
-      zoom: 15,
-      duration: 800,
-    });
-  }, []);
+    flyTo(item.coordinates, 15, 800);
+  }, [flyTo]);
 
   if (!mapboxReady) {
     return (
@@ -448,6 +434,7 @@ export function MapScreen() {
           if (__DEV__) console.warn('[Map] Map loading error');
         }}
         onRegionDidChange={(e: any) => {
+          if (e?.nativeEvent?.userInteraction) hasInitiallyCentered.current = true;
           const z = e?.nativeEvent?.zoom;
           if (typeof z === 'number') setCameraZoom(z);
           const center = e?.nativeEvent?.center;
@@ -472,7 +459,7 @@ export function MapScreen() {
       >
         <Camera
           ref={cameraRef}
-          initialViewState={{ center: BERLIN_CENTER, zoom: 12 }}
+          initialViewState={{ center: BERLIN_CENTER, zoom: INITIAL_ZOOM }}
         />
         {styleLoaded ? (
           <>
@@ -504,14 +491,27 @@ export function MapScreen() {
                   } catch {
                     // fall back to heuristic zoom
                   }
-                  cameraRef.current?.flyTo({ center: coord as any, zoom: nextZoom, duration: 500 });
+                  flyTo(coord, nextZoom, 500);
                   return;
                 }
                 if (showMapHint) handleDismissHint();
                 const nonCluster = (e.nativeEvent?.features || []).filter((f: any) => !f.properties?.cluster);
                 const tappedIds = new Set<string>(nonCluster.map((f: any) => String(f.properties?.id ?? f.id)));
-                const tapped = features.filter((it) => tappedIds.has(it.id)).slice(0, 6);
-                setCandidates(tapped.length > 1 ? tapped : []);
+                // Up to 53 chargers share one address; offer entries that read the same only once.
+                const distinct = new Map<string, FeatureProps>();
+                for (const it of features) {
+                  if (!tappedIds.has(it.id)) continue;
+                  const label = getChoiceLabel(it);
+                  if (!distinct.has(label)) distinct.set(label, it);
+                }
+                const tapped = Array.from(distinct.values()).slice(0, 6);
+                if (tapped.length > 1) {
+                  // Let the user pick first; the details sheet would cover the choices.
+                  setSelected(null);
+                  setCandidates(tapped);
+                  return;
+                }
+                setCandidates([]);
                 const id = String(props?.id ?? feat.id);
                 const found = features.find((it) => it.id === id);
                 if (found) setSelected(found);
@@ -574,7 +574,7 @@ export function MapScreen() {
         viewMode={viewMode}
         onToggleView={handleToggleView}
         activeCategories={activeCategories}
-        onToggleCategory={toggleCategory}
+        onToggleCategory={handleToggleCategory}
         onOpenFilters={() => setFilterOpen(true)}
       />
 
@@ -587,21 +587,15 @@ export function MapScreen() {
         onRefresh={() => { refresh().catch(() => {}); }}
       />}
 
-      <MapScaleBar
-        zoomLevel={cameraZoom}
-        latitude={cameraCenter[1]}
-        offsetBottom={candidates.length > 1 ? 164 : 32}
-      />
+      {candidates.length > 1 ? null : (
+        <MapScaleBar zoomLevel={cameraZoom} latitude={cameraCenter[1]} offsetBottom={32} />
+      )}
       <ChoiceBar
         candidates={candidates}
         onPick={(c) => {
           setSelected(c);
           setCandidates([]);
-          cameraRef.current?.flyTo({
-            center: c.coordinates,
-            zoom: 15,
-            duration: 400,
-          });
+          flyTo(c.coordinates, 15, 400);
         }}
       />
 
@@ -610,7 +604,7 @@ export function MapScreen() {
       <FilterSheet
         visible={filterOpen}
         activeCategories={activeCategories}
-        onToggle={toggleCategory}
+        onToggle={handleToggleCategory}
         setCategories={setCategories}
         onClose={() => setFilterOpen(false)}
       />

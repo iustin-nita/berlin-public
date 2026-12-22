@@ -33,6 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ITSAppUsesNonExemptEncryption: false,
       // Lets "Navigate" find these apps before falling back to Apple Maps.
       LSApplicationQueriesSchemes: ['citymapper', 'comgooglemaps'],
+      // The screens are not laid out for iPhone landscape. iPad keeps all orientations.
+      UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'],
     },
     privacyManifests: {
       NSPrivacyTracking: false,

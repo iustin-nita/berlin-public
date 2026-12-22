@@ -15,7 +15,7 @@ import { Onboarding } from './screens/Onboarding';
 
 const HomeTabs = createBottomTabNavigator({
   screenOptions: ({ theme }) => ({
-    tabBarActiveTintColor: '#1a56db',
+    tabBarActiveTintColor: theme.dark ? '#60a5fa' : '#1a56db',
     tabBarInactiveTintColor: theme.dark ? '#64748b' : '#94a3b8',
     tabBarStyle: {
       paddingTop: 12,

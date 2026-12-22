@@ -110,6 +110,8 @@ export function App() {
                 prefixes: [
                   'berlinpublic://',
                 ],
+                // Keep the map underneath, so a linked screen can always be closed.
+                config: { initialRouteName: 'HomeTabs' },
               }}
               onReady={() => setNavReady(true)}
             />

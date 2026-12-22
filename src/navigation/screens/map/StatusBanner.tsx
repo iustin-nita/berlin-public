@@ -84,6 +84,7 @@ export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error
         {canRefresh && onRefresh ? (
           <Pressable
             style={styles.refreshButton}
+            hitSlop={10}
             onPress={onRefresh}
             accessibilityRole="button"
             accessibilityLabel="Refresh data"

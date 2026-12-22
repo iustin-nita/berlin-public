@@ -4,6 +4,7 @@ import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { toast } from 'sonner-native';
 import * as Clipboard from 'expo-clipboard';
 import { FeatureProps } from '../../../types/api';
+import { toUrl } from './parseAmenities';
 import { getSanitizedInfo, isTwentyFourSeven } from './utils';
 import { useFavorites } from '../../../favorites/FavoritesContext';
 import { useCommunityStatus } from '../../../community/useCommunityStatus';
@@ -271,7 +272,7 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
                 {selected.bbq.rulesUrl ? (
                   <LinkRow label="Rules" text="Read the rules" onPress={() => handleOpenUrl(selected.bbq!.rulesUrl!)} />
                 ) : null}
-                {selected.bbq.bookingUrl ? (
+                {toUrl(selected.bbq.bookingUrl) ? (
                   <LinkRow label="Booking" text="Book online" onPress={() => handleOpenUrl(selected.bbq!.bookingUrl!)} />
                 ) : null}
                 {selected.bbq.district ? <DetailRow label="District" value={selected.bbq.district} /> : null}
@@ -462,6 +463,7 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
 
 /** Detail row whose value opens a web page */
 function LinkRow({ label, text, onPress }: { label: string; text: string; onPress: () => void }) {
+  const { colors } = useTheme();
   const styles = useDetailStyles();
   return (
     <View style={styles.detailRow}>
@@ -469,7 +471,7 @@ function LinkRow({ label, text, onPress }: { label: string; text: string; onPres
       <View style={styles.detailValueContainer}>
         <Pressable onPress={onPress} accessibilityRole="link" hitSlop={8} style={styles.linkRow}>
           <Text style={[styles.detailValue, styles.link]}>{text}</Text>
-          <Feather name="external-link" size={14} color="#1d4ed8" />
+          <Feather name="external-link" size={14} color={colors.accent} />
         </Pressable>
       </View>
     </View>
@@ -582,6 +584,7 @@ function useDetailStyles() {
     detailsCard: { ...baseStyles.detailsCard, backgroundColor: colors.background },
     detailLabel: { ...baseStyles.detailLabel, color: colors.textSecondary },
     detailValue: { ...baseStyles.detailValue, color: colors.text },
+    link: { ...baseStyles.link, color: colors.accent },
     statusCard: { ...baseStyles.statusCard, backgroundColor: colors.background },
     statusLabel: { ...baseStyles.statusLabel, color: colors.textSecondary },
     statusHint: { ...baseStyles.statusHint, color: colors.textSecondary },

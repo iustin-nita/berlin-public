@@ -30,6 +30,9 @@ test('offers BBQ booking only when the feed has a web address', () => {
   expect(parse('bbq', { bezeichn: 'Grillwiese ', buchen: '-' }).bbq?.bookingUrl).toBeUndefined();
   expect(parse('bbq', { buchen: 'https://example.org/book' }).bbq?.bookingUrl).toBe('https://example.org/book');
   expect(parse('bbq', { bezeichn: 'Grillwiese ' }).title).toBe('Grillwiese');
+  expect(parse('bbq', { gebuehr: 'nein' }).bbq?.fee).toBe('Free');
+  expect(parse('bbq', { gebuehr: '5 €' }).bbq?.fee).toBe('5 €');
+  expect(parse('bbq', {}).bbq?.fee).toBeUndefined();
 });
 
 test('keeps limited wheelchair access apart from full access', () => {

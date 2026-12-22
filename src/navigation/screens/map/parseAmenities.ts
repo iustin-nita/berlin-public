@@ -27,6 +27,12 @@ function toBoolean(value: unknown): boolean | null {
   return text === 'ja' ? true : text === 'nein' ? false : null;
 }
 
+/** The BBQ feed answers in German: "nein" (no fee) or "Pfand" (deposit). */
+function toFee(value: unknown): string | undefined {
+  const text = toText(value);
+  return { nein: 'Free', pfand: 'Deposit' }[text?.toLowerCase() ?? ''] ?? text;
+}
+
 /** First web address in a text, or undefined. */
 export function toUrl(value: unknown): string | undefined {
   return toText(value)?.match(/https?:\/\/\S+/i)?.[0];
@@ -131,7 +137,7 @@ export function parseAmenities(features: RawFeature[], cat: CategoryDef): Featur
         amenity.bbq = {
           address: toText(props.adresse),
           bookingUrl: toUrl(props.buchen),
-          fee: toText(props.gebuehr),
+          fee: toFee(props.gebuehr),
           rulesUrl: toUrl(props.regeln),
           district,
         };
@@ -154,7 +160,7 @@ export function parseAmenities(features: RawFeature[], cat: CategoryDef): Featur
       }
       case 'playground':
         amenity.playground = {
-          area: toNumber(props.katasterfl),
+          area: toNumber(props.katasterfl) || null,
           details: toText(props.namezusatz),
           district: toText(props.bezirkname) ?? district,
         };
