@@ -36,6 +36,8 @@ const styles = StyleSheet.create({
     left: 14,
     right: 14,
     bottom: 96,
+    // Above the search bar and chips, which it reaches in a short iPad window.
+    zIndex: 13,
     backgroundColor: 'rgba(255,255,255,0.98)',
     borderRadius: 18,
     padding: 14,

@@ -1,7 +1,7 @@
 import React from 'react';
 import BottomSheet, { type BottomSheetProps } from '@gorhom/bottom-sheet';
 
-type SheetProps = Omit<BottomSheetProps, 'index' | 'snapPoints' | 'enableDynamicSizing' | 'enablePanDownToClose' | 'onClose'> & {
+type SheetProps = Omit<BottomSheetProps, 'index' | 'snapPoints' | 'enableDynamicSizing' | 'enablePanDownToClose' | 'enableContentPanningGesture' | 'enableHandlePanningGesture' | 'onChange' | 'onClose'> & {
   /** What the sheet shows. Null closes it; a new value opens it fully again. */
   openKey: string | null;
   snapPoints: string[];
@@ -16,7 +16,11 @@ type SheetProps = Omit<BottomSheetProps, 'index' | 'snapPoints' | 'enableDynamic
 export function Sheet({ openKey, snapPoints, onClose, ...props }: SheetProps) {
   const ref = React.useRef<BottomSheet>(null);
   const [mounted, setMounted] = React.useState(false);
-  if (openKey !== null && !mounted) setMounted(true);
+  const [opened, setOpened] = React.useState(false);
+  if (openKey !== null && !mounted) {
+    setMounted(true);
+    setOpened(false);
+  }
 
   React.useEffect(() => {
     const sheet = ref.current;
@@ -40,6 +44,10 @@ export function Sheet({ openKey, snapPoints, onClose, ...props }: SheetProps) {
       snapPoints={snapPoints}
       enableDynamicSizing={false}
       enablePanDownToClose
+      // A drag during the opening animation would leave the sheet at a wrong height.
+      enableContentPanningGesture={opened}
+      enableHandlePanningGesture={opened}
+      onChange={() => setOpened(true)}
       onClose={() => {
         setMounted(false);
         onClose();

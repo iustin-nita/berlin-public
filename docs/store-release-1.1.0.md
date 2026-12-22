@@ -84,6 +84,7 @@ Fixed in the app:
 - 2.1(a): "Book online" did nothing for 5 of 6 BBQ areas; Retry was hidden behind other banners when loading failed; the location button took a user in California to an empty map; Distance sorting ignored taps without location; a dropped connection could keep the app loading forever.
 - 1.5: no contact option in the app.
 - 2.1(a), iPad: after a turn from landscape to portrait (or when the window got taller), the closed filter panel and an empty details panel slid into view over the map, and an invisible layer blocked every tap on the map screen. Build 10 has this too.
+- iPad: on first launch the area beside the "Tap any marker" hint ignored taps; in a short window the "Select a place" chooser sat behind the search bar; in a narrow window or with large text the Contact label in Settings was squeezed.
 - iPhone is portrait only. iPad keeps all orientations.
 
 Steps that need the owner, in this order:

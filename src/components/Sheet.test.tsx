@@ -65,6 +65,18 @@ test('opening again while the sheet closes keeps it open', () => {
   expect(sheets()).toHaveLength(1);
 });
 
+test('drags count only after the opening animation, each time the sheet opens', () => {
+  const draggable = () => sheets()[0].props.enableHandlePanningGesture && sheets()[0].props.enableContentPanningGesture;
+  show('a');
+  expect(draggable()).toBe(false);
+  act(() => sheets()[0].props.onChange(1));
+  expect(draggable()).toBe(true);
+  show(null);
+  act(() => sheets()[0].props.onClose());
+  show('b');
+  expect(draggable()).toBe(false);
+});
+
 test('dragging the sheet down tells the owner', () => {
   function Owner() {
     const [openKey, setOpenKey] = React.useState<string | null>('a');

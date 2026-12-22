@@ -195,6 +195,10 @@ test('stacked markers offer a choice before opening details', async () => {
   await tapMarkers('a', 'b', 'b');
   expect(find('DetailsSheet')[0].props.selected).toBeNull();
   expect(text()).toContain('Select a place:');
+  await act(async () => find('TopChrome')[0].props.onToggleView());
+  expect(text()).not.toContain('Select a place:');
+  await act(async () => find('TopChrome')[0].props.onToggleView());
+  expect(text()).toContain('Select a place:');
   await tapMarkers('a');
   expect(find('DetailsSheet')[0].props.selected.id).toBe('a');
   expect(text()).not.toContain('Select a place:');

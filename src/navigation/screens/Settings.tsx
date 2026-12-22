@@ -132,8 +132,10 @@ function Row({ colors, icon, label, value, last, onPress }: RowProps) {
       style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline2 }]}
     >
       <View style={[styles.iconBox, { backgroundColor: colors.blueSoft }]}>{icon}</View>
-      <Text style={[styles.rowLabel, { color: colors.ink }]}>{label}</Text>
-      {value ? <Text style={[styles.rowValue, { color: colors.faint }]}>{value}</Text> : null}
+      <View style={styles.rowText}>
+        <Text style={[styles.rowLabelText, { color: colors.ink }]}>{label}</Text>
+        {value ? <Text style={[styles.rowValue, { color: colors.faint }]}>{value}</Text> : null}
+      </View>
       <Feather name="chevron-right" size={18} color={colors.faint} />
     </Pressable>
   );
@@ -178,7 +180,10 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 16, paddingVertical: 12 },
   iconBox: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { flex: 1, fontSize: 15.5, fontWeight: '600' },
-  rowValue: { fontSize: 14 },
+  // The value moves below the label when both do not fit, for example with large text.
+  rowText: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 2 },
+  rowLabelText: { flexShrink: 1, fontSize: 15.5, fontWeight: '600' },
+  rowValue: { flexShrink: 1, fontSize: 14 },
   segmented: { flexDirection: 'row', borderRadius: 10, padding: 3, gap: 3 },
   segment: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8 },
   segmentText: { fontSize: 13, fontWeight: '700' },

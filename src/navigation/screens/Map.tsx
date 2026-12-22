@@ -602,7 +602,7 @@ export function MapScreen() {
         onOpenFilters={() => setFilterOpen(true)}
       />
 
-      {viewMode === 'map' && !selected && !filterOpen && !showStateCard && !showMapHint && <StatusBanner
+      {viewMode === 'map' && !selected && !filterOpen && !showStateCard && !showMapHint && candidates.length < 2 && <StatusBanner
         isOnline={isOnline}
         cacheAge={cacheAge}
         isStale={isStale}
@@ -614,14 +614,16 @@ export function MapScreen() {
       {candidates.length > 1 ? null : (
         <MapScaleBar zoomLevel={cameraZoom} latitude={cameraCenter[1]} offsetBottom={32} />
       )}
-      <ChoiceBar
-        candidates={candidates}
-        onPick={(c) => {
-          setSelected(c);
-          setCandidates([]);
-          flyTo(c.coordinates, 15, 400);
-        }}
-      />
+      {viewMode === 'map' ? (
+        <ChoiceBar
+          candidates={candidates}
+          onPick={(c) => {
+            setSelected(c);
+            setCandidates([]);
+            flyTo(c.coordinates, 15, 400);
+          }}
+        />
+      ) : null}
 
       <RecenterButton onPress={handleRecenter} busy={locating === 'waiting'} />
 
