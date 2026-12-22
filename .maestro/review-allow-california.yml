@@ -86,6 +86,7 @@ appId: com.blobstudio.berlinpublic
     commands:
       - tapOn: Open
 - extendedWaitUntil:
+    # The simulator needs up to 25 seconds to hand the link to the app.
     visible: This page does not exist.
-    timeout: 15000
+    timeout: 90000
 - takeScreenshot: allow-09-unknown-link

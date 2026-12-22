@@ -1,0 +1,67 @@
+# iPad only: every main control must also work after the device is rotated.
+appId: com.blobstudio.berlinpublic
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      location: never
+- extendedWaitUntil:
+    visible: Welcome to Berlin Public
+    timeout: 60000
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Switch to list view
+    timeout: 60000
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: Switch to list view
+      - extendedWaitUntil:
+          visible: Switch to map view
+          timeout: 30000
+      - tapOn: Switch to map view
+      - extendedWaitUntil:
+          visible: Switch to list view
+          timeout: 30000
+- takeScreenshot: landscape-01-map
+- tapOn: Open filters
+- extendedWaitUntil:
+    visible: Show on map
+    timeout: 15000
+- takeScreenshot: landscape-02-filters
+- tapOn: "Show . categories"
+- tapOn: Switch to list view
+- extendedWaitUntil:
+    visible: "View .* on map"
+    timeout: 60000
+- tapOn:
+    text: "View .* on map"
+    index: 0
+- extendedWaitUntil:
+    visible: Community Status
+    timeout: 30000
+- takeScreenshot: landscape-03-details
+- tapOn: Add to favorites
+- assertVisible: Remove from favorites
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible: Community Status
+- takeScreenshot: landscape-04-details-portrait
+- setOrientation: LANDSCAPE_RIGHT
+- waitForAnimationToEnd
+- tapOn: "Favorites.*"
+- extendedWaitUntil:
+    visible: 1 saved place
+    timeout: 15000
+- takeScreenshot: landscape-05-favorites
+- tapOn: "Map, .*"
+- tapOn: Open settings
+- extendedWaitUntil:
+    visible: "Contact.*"
+    timeout: 15000
+- takeScreenshot: landscape-06-settings
+- tapOn: Close
+- setOrientation: PORTRAIT

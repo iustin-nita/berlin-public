@@ -114,6 +114,9 @@ jobs:
       - name: Location allowed, outside Berlin, rotated
         if: success() || failure()
         run: maestro --device "$UDID" test -e FAMILY=${{ matrix.family }} --test-output-dir results/allow .maestro/review-allow-california.yml
+      - name: iPad in landscape
+        if: (success() || failure()) && matrix.family == 'iPad'
+        run: maestro --device "$UDID" test --test-output-dir results/landscape .maestro/review-ipad-landscape.yml
       - name: Collect crash reports
         if: always()
         run: |
