@@ -34,7 +34,7 @@ Berlin Public — an Expo/React Native app for finding public fountains, toilets
 
 ### Map Screen (`src/navigation/screens/Map.tsx` + `src/navigation/screens/map/`)
 The main screen. Heavy module with sub-components being extracted into `map/`:
-- `useFountainsData.ts` / `useCachedFountainsData.ts` — fetch + cache WFS data
+- `useCachedFountainsData.ts` — fetch + cache WFS data; `parseAmenities.ts` — turns the German feed values into app data
 - `DetailsSheet.tsx` — bottom sheet for selected fountain/toilet
 - `ToggleBar.tsx` — dataset segment toggle (Fountains vs Toilets)
 - `ChoiceBar.tsx` — disambiguation when multiple features under tap

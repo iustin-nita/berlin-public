@@ -127,6 +127,8 @@ function Row({ colors, icon, label, value, last, onPress }: RowProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      // Without a label VoiceOver also reads the icon characters.
+      accessibilityLabel={value ? `${label}, ${value}` : label}
       style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline2 }]}
     >
       <View style={[styles.iconBox, { backgroundColor: colors.blueSoft }]}>{icon}</View>

@@ -103,6 +103,10 @@ export function Favorites() {
       const position = await requestPosition();
       if (!position) return;
       setUserLocation(position);
+      // No distances were visible yet, so this tap means "nearest first", not "reverse".
+      setSortBy('distance');
+      setSortOrder('asc');
+      return;
     }
     if (sortBy === option) {
       // Toggle order if same option is clicked

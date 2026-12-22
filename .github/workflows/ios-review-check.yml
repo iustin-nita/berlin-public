@@ -54,8 +54,9 @@ jobs:
           plist=build/Build/Products/Release-iphonesimulator/BerlinPublic.app/Info.plist
           plutil -p "$plist"
           plutil -extract UIApplicationSceneManifest raw "$plist" >/dev/null
-          ! plutil -extract NSLocalNetworkUsageDescription raw "$plist"
-          ! plutil -extract NSBonjourServices raw "$plist"
+          for key in NSLocalNetworkUsageDescription NSBonjourServices; do
+            if plutil -extract "$key" raw "$plist" >/dev/null 2>&1; then echo "$key is still present"; exit 1; fi
+          done
           test -f "$(dirname "$plist")/PrivacyInfo.xcprivacy"
       - run: ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/BerlinPublic.app BerlinPublic.app.zip
       - uses: actions/upload-artifact@v4
@@ -109,10 +110,10 @@ jobs:
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Location denied
-        run: maestro --device "$UDID" test --test-output-dir results/deny .maestro/review-deny-location.yml
+        run: maestro --device "$UDID" test -e FAMILY=${{ matrix.family }} --test-output-dir results/deny .maestro/review-deny-location.yml
       - name: Location allowed, outside Berlin, rotated
         if: success() || failure()
-        run: maestro --device "$UDID" test --test-output-dir results/allow .maestro/review-allow-california.yml
+        run: maestro --device "$UDID" test -e FAMILY=${{ matrix.family }} --test-output-dir results/allow .maestro/review-allow-california.yml
       - name: Collect crash reports
         if: always()
         run: |

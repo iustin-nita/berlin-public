@@ -2,7 +2,7 @@
 
 Updated 2026-09-30.
 
-- Expo 57.0.26 / React Native 0.86.3 / React 19.2.3; iOS and Android native dev builds using MapLibre 11.3.10.
+- Expo 57.0.34 / React Native 0.86.3 / React 19.2.3; iOS and Android native dev builds using MapLibre 11.3.10.
 - npm with package-lock.json. Run `npm install`, `npm test -- --runInBand`, and `npx tsc --noEmit`.
 - Native directories are generated and ignored; edit `app.config.ts` and config plugins.
 - `npm run prebuild:ios` installs pods and generates the Xcode workspace; `npm run ios -- --device <UDID>`.

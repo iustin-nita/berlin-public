@@ -37,7 +37,7 @@ export function useCachedFountainsData(): UseCachedDataReturn {
     new Set(DEFAULT_ACTIVE_CATEGORIES)
   );
   const [selectionLoaded, setSelectionLoaded] = useState(false);
-  const requests = useRef(new Map<CategoryKey, Promise<CacheData>>());
+  const requests = useRef(new Map<CategoryKey, Promise<void>>());
   const downloaded = useRef(new Map<CategoryKey, number>());
 
   const activeRecords = useMemo(() => Array.from(activeCategories).map((key) => records[key]), [activeCategories, records]);
@@ -91,7 +91,7 @@ export function useCachedFountainsData(): UseCachedDataReturn {
   }, []);
 
   // Share promises between refreshes and category changes so no result is lost.
-  const fetchCategory = useCallback((key: CategoryKey): Promise<CacheData> => {
+  const fetchCategory = useCallback((key: CategoryKey): Promise<void> => {
     const pending = requests.current.get(key);
     if (pending) return pending;
     const request = (async () => {
@@ -101,39 +101,31 @@ export function useCachedFountainsData(): UseCachedDataReturn {
         throw new Error('Invalid amenity response');
       }
       const record = { data: parseAmenities(geo.features, cat), timestamp: Date.now() };
+      // Show each category as soon as it arrives; another one may take 30 seconds.
+      downloaded.current.set(key, record.timestamp);
+      setRecords((previous) => ({ ...previous, [key]: record }));
       // Storage failure must not discard a successful network response.
       await AsyncStorage.setItem(CACHE_KEY_PREFIX + key, JSON.stringify(record)).catch(() => {});
-      return record;
     })().finally(() => { requests.current.delete(key); });
     requests.current.set(key, request);
     return request;
   }, []);
 
-  const fetchActive = useCallback(async (force: boolean) => {
+  /** Returns the error to show, or null. */
+  const fetchActive = useCallback(async (force: boolean): Promise<string | null> => {
     const keys = Array.from(activeCategories).filter((key) =>
       force || Date.now() - (downloaded.current.get(key) ?? 0) > REFETCH_AFTER);
     const results = await Promise.allSettled(keys.map(fetchCategory));
-    const updates: Partial<Record<CategoryKey, CacheData>> = {};
-    const failed: string[] = [];
-    results.forEach((result, index) => {
-      if (result.status === 'fulfilled') updates[keys[index]] = result.value;
-      else failed.push(CATEGORIES[keys[index]].label);
-    });
-    return { updates, error: failed.length ? 'Could not load: ' + failed.join(', ') + '.' : null };
+    const failed = keys.filter((_, index) => results[index].status === 'rejected');
+    return failed.length ? 'Could not load: ' + failed.map((key) => CATEGORIES[key].label).join(', ') + '.' : null;
   }, [activeCategories, fetchCategory]);
-
-  const showResult = useCallback((result: Awaited<ReturnType<typeof fetchActive>>) => {
-    for (const [key, record] of Object.entries(result.updates)) downloaded.current.set(key as CategoryKey, record.timestamp);
-    setRecords((previous) => ({ ...previous, ...result.updates }));
-    setError(result.error);
-    setLoading(false);
-  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
-    showResult(await fetchActive(true));
-  }, [fetchActive, showResult]);
+    setError(await fetchActive(true));
+    setLoading(false);
+  }, [fetchActive]);
 
   useEffect(() => {
     if (!selectionLoaded) return;
@@ -158,11 +150,13 @@ export function useCachedFountainsData(): UseCachedDataReturn {
       setRecords((previous) => ({ ...cached, ...previous }));
       const missing = Array.from(activeCategories).some((key) => !cached[key] && !downloaded.current.has(key));
       if (!missing) setLoading(false);
-      const result = await fetchActive(false);
-      if (mounted) showResult(result);
+      const failure = await fetchActive(false);
+      if (!mounted) return;
+      setError(failure);
+      setLoading(false);
     })();
     return () => { mounted = false; };
-  }, [activeCategories, selectionLoaded, fetchActive, showResult]);
+  }, [activeCategories, selectionLoaded, fetchActive]);
 
   return { features, loading, error, cacheAge, isStale, hasCachedData, activeCategories, toggleCategory, setCategories, refresh };
 }

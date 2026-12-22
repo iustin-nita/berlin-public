@@ -18,17 +18,21 @@ appId: com.blobstudio.berlinpublic
 - assertVisible: Your Location
 - assertNotVisible: Skip
 - takeScreenshot: deny-02-location-slide
-# iPad rotates here, iPhone stays in portrait. Skip must never appear beside this message.
-- setOrientation: LANDSCAPE_LEFT
-- waitForAnimationToEnd
-- assertVisible: Your Location
-- assertVisible: Continue
-- assertNotVisible: Skip
-- takeScreenshot: deny-02b-location-slide-rotated
-- setOrientation: PORTRAIT
-- waitForAnimationToEnd
-- assertVisible: Your Location
-- assertNotVisible: Skip
+# Only iPad rotates. Skip must never appear beside this message.
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - assertVisible: Your Location
+      - assertVisible: Continue
+      - assertNotVisible: Skip
+      - takeScreenshot: deny-02b-location-slide-rotated
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible: Your Location
+      - assertNotVisible: Skip
 - tapOn: Continue
 # The system prompt must appear; it is the 5.1.1(iv) rejection.
 - extendedWaitUntil:
@@ -41,9 +45,12 @@ appId: com.blobstudio.berlinpublic
     timeout: 30000
 - runFlow:
     when:
-      visible: Got it
+      visible: Dismiss hint
     commands:
-      - tapOn: Got it
+      # It also closes by itself after a few seconds.
+      - tapOn:
+          text: Dismiss hint
+          optional: true
 - takeScreenshot: deny-04-map
 - tapOn: Switch to list view
 - extendedWaitUntil:
@@ -62,7 +69,10 @@ appId: com.blobstudio.berlinpublic
 - assertVisible: Remove from favorites
 # Cold restart: no crash, onboarding stays done, favourite is kept.
 - stopApp
-- launchApp
+- launchApp:
+    permissions:
+      # Maestro allows everything on launch unless told otherwise.
+      location: never
 - extendedWaitUntil:
     visible: Open settings
     timeout: 60000

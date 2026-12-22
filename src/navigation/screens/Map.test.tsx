@@ -3,12 +3,14 @@ import { AppState } from 'react-native';
 import * as Location from 'expo-location';
 import { toast } from 'sonner-native';
 import { FeatureProps } from '../../types/api';
+import { openDirections } from './map/navigationIntents';
 import { MapScreen } from './Map';
 
 const { act, create } = require('react-test-renderer');
 
 const mockFlyTo = jest.fn();
 let mockData: Record<string, unknown>;
+let mockNavigation: { pendingFeature: FeatureProps | null; clearPendingFeature: jest.Mock };
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('@maplibre/maplibre-react-native', () => {
@@ -37,9 +39,10 @@ jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate:
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }) }));
 jest.mock('../../hooks/useNetworkStatus', () => ({ useNetworkStatus: () => true }));
 jest.mock('../../preferences/PreferencesContext', () => ({ usePreferences: () => ({ markerStyle: 'teardrop' }) }));
-jest.mock('../MapNavigationContext', () => ({ useMapNavigation: () => ({ pendingFeature: null, clearPendingFeature: jest.fn() }) }));
+jest.mock('../MapNavigationContext', () => ({ useMapNavigation: () => mockNavigation }));
 jest.mock('./map/useCachedFountainsData', () => ({ useCachedFountainsData: () => mockData }));
 jest.mock('./map/MapTopChrome', () => ({ MapTopChrome: (props: object) => require('react').createElement('TopChrome', props) }));
+jest.mock('./map/navigationIntents', () => ({ openDirections: jest.fn(async () => {}) }));
 jest.mock('./map/FilterSheet', () => ({ FilterSheet: () => null }));
 jest.mock('./map/DetailsSheet', () => ({ DetailsSheet: (props: object) => require('react').createElement('DetailsSheet', props) }));
 jest.mock('./map/MapHint', () => ({ MapHint: () => null }));
@@ -74,6 +77,7 @@ beforeEach(() => {
     features: [place('a'), place('b')], loading: false, error: null, cacheAge: 0, isStale: false, hasCachedData: true,
     activeCategories: new Set(['toilet']), toggleCategory: jest.fn(), setCategories: jest.fn(), refresh: jest.fn(async () => {}),
   };
+  mockNavigation = { pendingFeature: null, clearPendingFeature: jest.fn(() => { mockNavigation = { ...mockNavigation, pendingFeature: null }; }) };
   allow(false);
 });
 afterEach(async () => { await act(async () => tree.unmount()); });
@@ -100,14 +104,80 @@ test('recenter uses the newest position in Berlin', async () => {
   expect(mockFlyTo).toHaveBeenLastCalledWith(expect.objectContaining({ center: [13.3, 52.5] }));
 });
 
-test('a late position does not move the map away from the chosen place', async () => {
-  allow(true);
+/** Makes the next position wait until the returned function is called. */
+const delayPosition = () => {
   let resolvePosition!: (value: Location.LocationObject) => void;
   location.getCurrentPositionAsync.mockReturnValue(new Promise((resolve) => { resolvePosition = resolve; }));
+  return (longitude: number, latitude: number) =>
+    act(async () => resolvePosition({ coords: { longitude, latitude } } as Location.LocationObject));
+};
+
+test('a late position does not move the map away from the chosen place', async () => {
+  allow(true);
+  const arrive = delayPosition();
   await open();
   await act(async () => find('TopChrome')[0].props.onSearchResult([13.45, 52.5]));
-  await act(async () => resolvePosition({ coords: { longitude: 13.4, latitude: 52.52 } } as Location.LocationObject));
+  await arrive(13.4, 52.52);
   expect(mockFlyTo).toHaveBeenCalledTimes(1);
+});
+
+test('a late position does not move the map away from a tapped marker', async () => {
+  allow(true);
+  const arrive = delayPosition();
+  await open();
+  await tapMarkers('a');
+  await arrive(13.4, 52.52);
+  expect(mockFlyTo).not.toHaveBeenCalled();
+});
+
+test('recenter answers at once and ignores the new position when the user moved on', async () => {
+  allow(true);
+  standAt(13.4, 52.52);
+  await open();
+  mockFlyTo.mockClear();
+  const arrive = delayPosition();
+  await tap('Recenter map to my location');
+  expect(mockFlyTo.mock.calls.map(([target]) => target.center)).toEqual([[13.4, 52.52]]);
+  await act(async () => find('MapView')[0].props.onRegionWillChange({ nativeEvent: { userInteraction: true } }));
+  await arrive(13.3, 52.5);
+  expect(mockFlyTo).toHaveBeenCalledTimes(1);
+});
+
+test('a second recenter tap still ends at the new position', async () => {
+  allow(true);
+  standAt(13.4, 52.52);
+  await open();
+  const arrive = delayPosition();
+  await tap('Recenter map to my location');
+  await act(async () => find('MapView')[0].props.onRegionWillChange({ nativeEvent: { userInteraction: true } }));
+  await tap('Recenter map to my location');
+  await arrive(13.3, 52.5);
+  expect(mockFlyTo).toHaveBeenLastCalledWith(expect.objectContaining({ center: [13.3, 52.5] }));
+});
+
+test('recenter shows that it is waiting for the first position', async () => {
+  await open();
+  allow(true);
+  const arrive = delayPosition();
+  await tap('Recenter map to my location');
+  await tap('Recenter map to my location');
+  expect(location.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+  expect(find('ActivityIndicator')).toHaveLength(1);
+  await arrive(13.4, 52.52);
+  expect(find('ActivityIndicator')).toHaveLength(0);
+  expect(mockFlyTo).toHaveBeenLastCalledWith(expect.objectContaining({ center: [13.4, 52.52] }));
+});
+
+test('a favorite opens with the current details, not the saved ones', async () => {
+  mockNavigation.pendingFeature = { ...place('a'), title: 'old title', coordinates: [13.2, 52.4] };
+  mockData = { ...mockData, features: [] };
+  await open();
+  expect(find('DetailsSheet')[0].props.selected.title).toBe('old title');
+  mockData = { ...mockData, features: [place('a')] };
+  await act(async () => tree.update(<MapScreen />));
+  expect(find('DetailsSheet')[0].props.selected.title).toBe('a');
+  await act(async () => find('DetailsSheet')[0].props.onNavigate());
+  expect(openDirections).toHaveBeenCalledWith({ latitude: 52.52, longitude: 13.41, name: 'a' });
 });
 
 test('permission given in Settings is picked up when the app returns', async () => {

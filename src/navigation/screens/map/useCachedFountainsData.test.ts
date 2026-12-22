@@ -51,3 +51,16 @@ test('category changes share pending requests without losing their results', asy
   expect(request.mock.calls.filter(([url]) => url.includes('trinkwasserbrunnen'))).toHaveLength(1);
   expect(value.error).toBeNull();
 });
+
+test('a loaded category shows while another one is still downloading', async () => {
+  let resolveToilets!: (result: unknown) => void;
+  const pending = new Promise((resolve) => { resolveToilets = resolve; });
+  await AsyncStorage.setItem('category:selection:v1', JSON.stringify(['drinking', 'toilet']));
+  request.mockImplementation((url: string) => url.includes('trinkwasserbrunnen') ? Promise.resolve(response('fountain')) : pending);
+  await act(async () => { renderer = create(React.createElement(Harness)); });
+  expect(value.features.map((item) => item.title)).toEqual(['fountain']);
+  expect(value.loading).toBe(true);
+  await act(async () => { resolveToilets(response('toilet')); });
+  expect(value.features).toHaveLength(2);
+  expect(value.loading).toBe(false);
+});

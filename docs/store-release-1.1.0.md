@@ -72,3 +72,31 @@ Rejections: 5.1.1(iv) on build 5 (Sep 19), Skip bypassed the location prompt; 2.
 - Review notes explain both fixes. Attachment: `berlin-public-1.1.0-10-ios27-fresh-install.mp4` (fresh install, onboarding, system prompt, map). The ASC web reply was not posted (no web session).
 - Existing submission `90394766-2410-494f-967b-fd796d65f22d`: rejected item marked resolved, resubmitted 2026-11-15T12:32Z. `asc review status`: WAITING_FOR_REVIEW.
 - Android 1.1.0 (versionCode 36, EAS cloud build): internal testing, then promoted to production with a 10% staged rollout (about 3 of 27 active installs). Sent for Google review 2026-11-15. Raise the rollout in Play Console after review if vitals stay clean.
+
+## Build 11 after the newest rejection (prepared 2026-12-22)
+
+The text of the newest rejection was not available when this was prepared, so build 11 fixes every review risk that an audit of build 10 found. Compare the list with Apple's message before resubmitting.
+
+Fixed in the app:
+
+- 5.1.1(iv): after a rotation or window resize, Skip could sit beside the location message and Continue never appeared. The location slide text no longer asks the user to allow access.
+- 5.1.1(ii): vague location purpose string, and Expo's default strings for Always location and motion.
+- 2.1(a): "Book online" did nothing for 5 of 6 BBQ areas; Retry was hidden behind other banners when loading failed; the location button took a user in California to an empty map; Distance sorting ignored taps without location; a dropped connection could keep the app loading forever.
+- 1.5: no contact option in the app.
+- iPhone is portrait only. iPad keeps all orientations.
+
+Steps that need the owner, in this order:
+
+1. Read Apple's message in App Store Connect and compare it with the list above.
+2. Merge the change to `main`, so `SUPPORT.md` and the updated privacy policy are public.
+3. In App Store Connect, set the Support URL and Marketing URL to `https://github.com/iustin-nita/berlin-public/blob/main/SUPPORT.md`. The old page leads with a Google Play badge (guideline 2.3.10). Update the description from `metadata/version/1.1.0/en-US.json`.
+4. Replace iPhone screenshot 2. The current file shows a blue development bar ("Refreshing...") at the top.
+5. Run `npm ci` and `npm run prebuild:ios`, then archive and sign build **11**. Check `extra.communityApiUrl` in the archived `EXConstants.bundle/app.config`.
+6. Install build 11 from TestFlight: fresh install, deny location, browse, open details, restart.
+7. Attach build 11, answer in the Resolution Center, and resubmit the existing submission.
+
+Suggested review notes:
+
+> Build 11 is a new build that fixes the reported issue. On first launch the app shows a short introduction, and both Skip and Continue lead to the system location prompt. Location is optional: after "Don't Allow" the map, list, details, favorites and search all work. All places are in Berlin, Germany. If you allow location outside Berlin, the app shows the city centre and hides distances. No account is needed. Support: contact@blobstudio.dev.
+
+Owner decision: guideline 5.1.1(i) asks the privacy policy to confirm that service providers protect data equally. The policy does not say this, because only the owner can make that statement.

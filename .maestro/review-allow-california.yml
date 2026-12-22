@@ -1,4 +1,4 @@
-# Reviewer in Cupertino: skips onboarding, allows location, rotates the device.
+# Reviewer in Cupertino: skips onboarding, allows location, rotates an iPad.
 appId: com.blobstudio.berlinpublic
 ---
 - setLocation:
@@ -12,14 +12,22 @@ appId: com.blobstudio.berlinpublic
 - extendedWaitUntil:
     visible: Welcome to Berlin Public
     timeout: 60000
-- setOrientation: LANDSCAPE_LEFT
-- waitForAnimationToEnd
-- takeScreenshot: allow-01-onboarding-landscape
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+- takeScreenshot: allow-01-onboarding
 - tapOn: Next
 - assertVisible: Everything You Need
-- setOrientation: PORTRAIT
-- waitForAnimationToEnd
-- assertVisible: Everything You Need
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible: Everything You Need
 - takeScreenshot: allow-02-onboarding-rotated-back
 - tapOn: Skip
 - extendedWaitUntil:
@@ -31,9 +39,12 @@ appId: com.blobstudio.berlinpublic
     timeout: 30000
 - runFlow:
     when:
-      visible: Got it
+      visible: Dismiss hint
     commands:
-      - tapOn: Got it
+      # It also closes by itself after a few seconds.
+      - tapOn:
+          text: Dismiss hint
+          optional: true
 - takeScreenshot: allow-03-map
 - tapOn: Recenter map to my location
 - extendedWaitUntil:
@@ -51,14 +62,30 @@ appId: com.blobstudio.berlinpublic
 - waitForAnimationToEnd
 - assertNotVisible: Search unavailable
 - takeScreenshot: allow-06-search
-- setOrientation: LANDSCAPE_LEFT
-- waitForAnimationToEnd
-- takeScreenshot: allow-07-map-landscape
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+- takeScreenshot: allow-07-map
 - tapOn: Switch to list view
 - extendedWaitUntil:
     visible: "View .* on map"
     timeout: 60000
-- takeScreenshot: allow-08-list-landscape
-- setOrientation: PORTRAIT
+- takeScreenshot: allow-08-list
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: PORTRAIT
 - openLink: berlinpublic://does-not-exist
+- runFlow:
+    when:
+      visible: "Open in .*"
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible: This page does not exist.
+    timeout: 15000
 - takeScreenshot: allow-09-unknown-link

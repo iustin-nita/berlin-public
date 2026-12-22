@@ -85,6 +85,10 @@ export function MapScreen() {
   const [cameraCenter, setCameraCenter] = React.useState<[number, number]>(BERLIN_CENTER);
   const hasInitiallyCentered = React.useRef(false);
   const hasHandledPendingFeature = React.useRef(false);
+  // Counts what the user chose on the map, so a late position cannot undo it.
+  const userActions = React.useRef(0);
+  const actionsAtRecenter = React.useRef(0);
+  const [locating, setLocating] = React.useState<'no' | 'refreshing' | 'waiting'>('no');
 
   const { pendingFeature, clearPendingFeature } = useMapNavigation();
   const [showMapHint, setShowMapHint] = React.useState(false);
@@ -96,10 +100,16 @@ export function MapScreen() {
   } = useCachedFountainsData();
   const isOnline = useNetworkStatus();
 
+  // A favorite holds the details from the day it was saved; show the current ones once loaded.
+  const selectedDetails = React.useMemo(
+    () => (selected ? features.find((f) => f.id === selected.id) ?? selected : null),
+    [features, selected]
+  );
+
   // Compute distance and simple walking ETA from user location to selected feature
   const distanceInfo = React.useMemo(
-    () => (selected ? getWalkingInfo(userLocation, selected.coordinates) : null),
-    [userLocation, selected]
+    () => (selectedDetails ? getWalkingInfo(userLocation, selectedDetails.coordinates) : null),
+    [userLocation, selectedDetails]
   );
 
   // Read the position at start and whenever the app returns to the foreground,
@@ -184,11 +194,16 @@ export function MapScreen() {
     }
   }, [selected]);
 
-  // The initial zoom must not pull the camera away from something the user chose.
-  const flyTo = React.useCallback((center: [number, number], zoom: number, duration: number) => {
+  // A position that arrives later must not pull the camera away from something the user chose.
+  const markUserAction = React.useCallback(() => {
     hasInitiallyCentered.current = true;
-    cameraRef.current?.flyTo({ center, zoom, duration });
+    userActions.current += 1;
   }, []);
+
+  const flyTo = React.useCallback((center: [number, number], zoom: number, duration: number) => {
+    markUserAction();
+    cameraRef.current?.flyTo({ center, zoom, duration });
+  }, [markUserAction]);
 
   // Handle navigation from Favorites to Map: fly to feature and select it
   React.useEffect(() => {
@@ -240,27 +255,42 @@ export function MapScreen() {
   );
 
   const handleNavigate = React.useCallback(async () => {
-    if (!selected) return;
-    const [lng, lat] = selected.coordinates;
+    if (!selectedDetails) return;
+    const [lng, lat] = selectedDetails.coordinates;
     try {
-      await openDirections({ latitude: lat, longitude: lng, name: selected.title });
+      await openDirections({ latitude: lat, longitude: lng, name: selectedDetails.title });
     } catch {
       toast.error('Could not open a maps app');
     }
-  }, [selected]);
+  }, [selectedDetails]);
+
+  const showPosition = React.useCallback((position: [number, number]) => {
+    hasInitiallyCentered.current = true;
+    if (isInBerlin(position[1], position[0])) {
+      cameraRef.current?.flyTo({ center: position, zoom: Math.max(cameraZoom, 14), duration: 600 });
+    } else {
+      cameraRef.current?.flyTo({ center: BERLIN_CENTER, zoom: INITIAL_ZOOM, duration: 600 });
+      toast('You are outside Berlin', { description: 'Showing the city centre, because all amenities are in Berlin.' });
+    }
+  }, [cameraZoom]);
 
   const handleRecenter = React.useCallback(async () => {
+    // Answer the tap at once with the known position; a new one can take 10 seconds.
+    const known = hasLocationPermission ? userLocation : null;
+    if (known) showPosition(known);
+    actionsAtRecenter.current = userActions.current;
+    if (locating !== 'no') return;
+    setLocating(known ? 'refreshing' : 'waiting');
     const position = await requestPosition();
+    setLocating('no');
     if (!position) return;
     setHasLocationPermission(true);
     setUserLocation(position);
-    if (isInBerlin(position[1], position[0])) {
-      flyTo(position, Math.max(cameraZoom, 14), 600);
-    } else {
-      flyTo(BERLIN_CENTER, INITIAL_ZOOM, 600);
-      toast('You are outside Berlin', { description: 'Showing the city centre, because all amenities are in Berlin.' });
-    }
-  }, [cameraZoom, flyTo]);
+    if (userActions.current !== actionsAtRecenter.current) return;
+    const target = (p: [number, number]) => (isInBerlin(p[1], p[0]) ? p : BERLIN_CENTER);
+    if (known && haversineDistance(target(known), target(position)) < 25) return;
+    showPosition(position);
+  }, [hasLocationPermission, userLocation, locating, showPosition]);
 
   const handleToggleCategory = React.useCallback((key: CategoryKey) => {
     if (activeCategories.size === 1 && activeCategories.has(key)) {
@@ -433,8 +463,11 @@ export function MapScreen() {
           setMapLoadFailed(true);
           if (__DEV__) console.warn('[Map] Map loading error');
         }}
+        onRegionWillChange={(e) => {
+          // The start of a gesture counts; its end arrives up to a second later.
+          if (e.nativeEvent.userInteraction) markUserAction();
+        }}
         onRegionDidChange={(e: any) => {
-          if (e?.nativeEvent?.userInteraction) hasInitiallyCentered.current = true;
           const z = e?.nativeEvent?.zoom;
           if (typeof z === 'number') setCameraZoom(z);
           const center = e?.nativeEvent?.center;
@@ -478,6 +511,7 @@ export function MapScreen() {
                 e.stopPropagation?.();
                 const feat = e.nativeEvent?.features?.[0];
                 if (!feat) return;
+                markUserAction();
                 const props: any = feat.properties;
                 if (props?.cluster) {
                   const coord = getFeatureCoordinate(feat);
@@ -566,7 +600,7 @@ export function MapScreen() {
         </View>
       ) : null}
 
-      {showMapHint && !showStateCard && <MapHint onDismiss={handleDismissHint} />}
+      {showMapHint && viewMode === 'map' && !showStateCard && <MapHint onDismiss={handleDismissHint} />}
 
       <MapTopChrome
         onSettings={() => navigation.navigate('Settings')}
@@ -599,7 +633,7 @@ export function MapScreen() {
         }}
       />
 
-      <RecenterButton onPress={handleRecenter} />
+      <RecenterButton onPress={handleRecenter} busy={locating === 'waiting'} />
 
       <FilterSheet
         visible={filterOpen}
@@ -641,7 +675,7 @@ export function MapScreen() {
 
       <DetailsSheet
         refInstance={bottomSheetRef}
-        selected={selected}
+        selected={selectedDetails}
         onClose={() => setSelected(null)}
         distanceInfo={distanceInfo}
         isOnline={isOnline}

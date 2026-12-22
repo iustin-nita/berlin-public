@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
 
 type Props = { children: React.ReactNode };
 type State = { hasError: boolean };
@@ -13,6 +14,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     if (__DEV__) console.warn('[ErrorBoundary]', error, info.componentStack);
+    // During launch the splash screen would cover the message and the Retry button.
+    SplashScreen.hideAsync().catch(() => {});
   }
 
   private handleRetry = () => {
