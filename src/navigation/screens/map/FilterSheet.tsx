@@ -1,12 +1,13 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import BottomSheet, {
+import {
   BottomSheetBackdrop,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { CategoryKey, CATEGORY_LIST, DEFAULT_ACTIVE_CATEGORIES } from '../../../constants/categories';
 import { CategoryIcon } from '../../../components/CategoryIcon';
+import { Sheet } from '../../../components/Sheet';
 import { lightImpact } from '../../../utils/haptics';
 import { useTheme } from '../../../hooks/useTheme';
 import { palette } from '../../../constants/tokens';
@@ -19,15 +20,11 @@ type FilterSheetProps = {
   onClose: () => void;
 };
 
+const SNAP_POINTS = ['75%'];
+
 export function FilterSheet({ visible, activeCategories, onToggle, setCategories, onClose }: FilterSheetProps) {
   const { colors, isDark } = useTheme();
-  const ref = React.useRef<BottomSheet>(null);
   const allSelected = activeCategories.size === CATEGORY_LIST.length;
-
-  React.useEffect(() => {
-    if (visible) ref.current?.expand();
-    else ref.current?.close();
-  }, [visible]);
 
   const renderBackdrop = React.useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -37,14 +34,11 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
   );
 
   return (
-    <BottomSheet
-      ref={ref}
-      index={-1}
+    <Sheet
+      openKey={visible ? 'filters' : null}
       containerStyle={{ zIndex: 30 }}
-      snapPoints={['75%']}
-      enableDynamicSizing={false}
+      snapPoints={SNAP_POINTS}
       accessible={false}
-      enablePanDownToClose
       backdropComponent={renderBackdrop}
       handleIndicatorStyle={[styles.handle, { backgroundColor: colors.hairline }]}
       backgroundStyle={{ backgroundColor: colors.surface }}
@@ -90,7 +84,7 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
           </Text>
         </Pressable>
       </BottomSheetScrollView>
-    </BottomSheet>
+    </Sheet>
   );
 }
 

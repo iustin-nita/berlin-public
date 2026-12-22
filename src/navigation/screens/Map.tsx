@@ -13,7 +13,6 @@ import React from 'react';
 import { ActivityIndicator, AppState, FlatList, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import BottomSheet from '@gorhom/bottom-sheet';
 import { toast } from 'sonner-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { FeatureProps } from '../../types/api';
@@ -77,7 +76,6 @@ export function MapScreen() {
   const [styleLoaded, setStyleLoaded] = React.useState(false);
   const [mapLoadFailed, setMapLoadFailed] = React.useState(false);
   const [mapAttempt, setMapAttempt] = React.useState(0);
-  const bottomSheetRef = React.useRef<BottomSheet>(null);
 
   const cameraRef = React.useRef<CameraRef>(null);
   const sourceRef = React.useRef<GeoJSONSourceRef>(null);
@@ -185,14 +183,6 @@ export function MapScreen() {
       return () => { clearTimeout(timer); };
     }, [performInitialZoom])
   );
-
-  React.useEffect(() => {
-    if (selected) {
-      bottomSheetRef.current?.expand();
-    } else {
-      bottomSheetRef.current?.close();
-    }
-  }, [selected]);
 
   // A position that arrives later must not pull the camera away from something the user chose.
   const markUserAction = React.useCallback(() => {
@@ -674,7 +664,6 @@ export function MapScreen() {
       ) : null}
 
       <DetailsSheet
-        refInstance={bottomSheetRef}
         selected={selectedDetails}
         onClose={() => setSelected(null)}
         distanceInfo={distanceInfo}

@@ -37,14 +37,11 @@ appId: com.blobstudio.berlinpublic
 - extendedWaitUntil:
     visible: Open settings
     timeout: 30000
-- runFlow:
-    when:
-      visible: Dismiss hint
-    commands:
-      # It also closes by itself after a few seconds.
-      - tapOn:
-          text: Dismiss hint
-          optional: true
+# The hint closes by itself. Tapping it at that moment would hit the map behind it.
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    notVisible: Dismiss hint
+    timeout: 30000
 - takeScreenshot: allow-03-map
 - tapOn: Recenter map to my location
 - extendedWaitUntil:
@@ -70,6 +67,7 @@ appId: com.blobstudio.berlinpublic
       - waitForAnimationToEnd
 - takeScreenshot: allow-07-map
 - tapOn: Switch to list view
+- takeScreenshot: allow-07b-after-list-tap
 - extendedWaitUntil:
     visible: "View .* on map"
     timeout: 60000

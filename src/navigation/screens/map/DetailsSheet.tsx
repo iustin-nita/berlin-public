@@ -1,6 +1,6 @@
 import React from 'react';
 import { Linking, Pressable, Share, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
-import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { toast } from 'sonner-native';
 import * as Clipboard from 'expo-clipboard';
 import { FeatureProps } from '../../../types/api';
@@ -11,13 +11,15 @@ import { useCommunityStatus } from '../../../community/useCommunityStatus';
 import { getStatusBadgeText, getStatusBadgeColor } from '../../../community/utils';
 import { getCategoryByKey, getVoteLabels } from '../../../constants/categories';
 import { CategoryIcon } from '../../../components/CategoryIcon';
+import { Sheet } from '../../../components/Sheet';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { lightImpact } from '../../../utils/haptics';
 import { useTheme } from '../../../hooks/useTheme';
 import { palette } from '../../../constants/tokens';
 
+const SNAP_POINTS = ['45%', '88%'];
+
 export type DetailsSheetProps = {
-  refInstance: React.RefObject<BottomSheet | null>;
   selected: FeatureProps | null;
   onClose: () => void;
   distanceInfo: { distanceText: string; etaMinutes: number } | null;
@@ -25,7 +27,7 @@ export type DetailsSheetProps = {
   onNavigate?: () => void;
 };
 
-export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isOnline, onNavigate }: DetailsSheetProps) {
+export function DetailsSheet({ selected, onClose, distanceInfo, isOnline, onNavigate }: DetailsSheetProps) {
   const { colors } = useTheme();
   const styles = useDetailStyles();
   const { isFavorite, toggleFavorite } = useFavorites();
@@ -122,14 +124,11 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
   }, [selected]);
 
   return (
-    <BottomSheet
-      ref={refInstance}
-      snapPoints={['45%', '88%']}
-      enableDynamicSizing={false}
+    <Sheet
+      openKey={selected?.id ?? null}
+      snapPoints={SNAP_POINTS}
       accessible={false}
-      index={-1}
       containerStyle={{ zIndex: 20 }}
-      enablePanDownToClose
       backgroundStyle={{ backgroundColor: colors.surface }}
       handleIndicatorStyle={styles.sheetHandle}
       onClose={onClose}
@@ -457,7 +456,7 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
           <View />
         )}
       </BottomSheetScrollView>
-    </BottomSheet>
+    </Sheet>
   );
 }
 

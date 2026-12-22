@@ -69,6 +69,8 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
+      # GitHub cancels a job that waits 15 minutes for a free Mac.
+      max-parallel: 2
       matrix:
         include:
           - { name: iphone-ios27, runner: xcode-27, family: iPhone }

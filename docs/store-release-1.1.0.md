@@ -83,6 +83,7 @@ Fixed in the app:
 - 5.1.1(ii): vague location purpose string, and Expo's default strings for Always location and motion.
 - 2.1(a): "Book online" did nothing for 5 of 6 BBQ areas; Retry was hidden behind other banners when loading failed; the location button took a user in California to an empty map; Distance sorting ignored taps without location; a dropped connection could keep the app loading forever.
 - 1.5: no contact option in the app.
+- 2.1(a), iPad: after a turn from landscape to portrait (or when the window got taller), the closed filter panel and an empty details panel slid into view over the map, and an invisible layer blocked every tap on the map screen. Build 10 has this too.
 - iPhone is portrait only. iPad keeps all orientations.
 
 Steps that need the owner, in this order:

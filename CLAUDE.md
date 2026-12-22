@@ -55,6 +55,7 @@ The main screen. Heavy module with sub-components being extracted into `map/`:
 - `src/hooks/useNetworkStatus.ts` — online/offline detection
 - `src/utils/location.ts` — location utilities
 - `src/components/BrandMark.tsx` — shared branding component
+- `src/components/Sheet.tsx` — bottom sheet that exists only while open; use it instead of `@gorhom/bottom-sheet` directly
 - `src/navigation/MapNavigationContext.tsx` — cross-screen map coordination
 
 ### Configuration
