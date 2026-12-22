@@ -11,6 +11,12 @@ import type { MarkerStyle } from '../../constants/markerAssets';
 import { lightImpact } from '../../utils/haptics';
 
 const logoSource = require('../../../assets/logo.png');
+const SUPPORT_EMAIL = 'contact@blobstudio.dev';
+
+// mailto has no handler when Mail is not installed, so the fallback names the address.
+function openLink(url: string, failureMessage: string) {
+  Linking.openURL(url).catch(() => toast.error(failureMessage));
+}
 
 export function Settings() {
   const navigation = useNavigation<any>();
@@ -37,15 +43,27 @@ export function Settings() {
           icon={<Feather name="info" size={17} color={palette.blue} />}
           label="About & data sources"
           value="Berlin Open Data"
-          last
-          onPress={() => toast('Data: Berlin Open Data (WFS)', { description: 'Amenity data © Geoportal Berlin' })}
+          onPress={() => openLink('https://daten.berlin.de', 'Could not open Berlin Open Data')}
+        />
+        <Row
+          colors={colors}
+          icon={<Feather name="map" size={17} color={palette.blue} />}
+          label="Map credits"
+          value="OpenStreetMap"
+          onPress={() => openLink('https://www.openstreetmap.org/copyright', 'Could not open map credits')}
+        />
+        <Row
+          colors={colors}
+          icon={<Feather name="mail" size={17} color={palette.blue} />}
+          label="Contact support"
+          onPress={() => openLink(`mailto:${SUPPORT_EMAIL}`, `Write to ${SUPPORT_EMAIL}`)}
         />
         <Row
           colors={colors}
           icon={<Feather name="shield" size={17} color={palette.blue} />}
           label="Privacy policy"
           last
-          onPress={() => Linking.openURL('https://github.com/iustin-nita/berlin-public/blob/main/PRIVACY_POLICY.md').catch(() => toast.error('Could not open privacy policy'))}
+          onPress={() => openLink('https://github.com/iustin-nita/berlin-public/blob/main/PRIVACY_POLICY.md', 'Could not open privacy policy')}
         />
       </Card>
 
@@ -68,6 +86,7 @@ export function Settings() {
         <Image source={logoSource} style={styles.footerLogo} />
         <Text style={[styles.footerText, { color: colors.faint }]}>Berlin Public · Made in Kreuzberg</Text>
         <Text style={[styles.footerCredit, { color: colors.faint }]}>Amenity data © Geoportal Berlin</Text>
+        <Text style={[styles.footerCredit, { color: colors.faint }]}>Map © OpenStreetMap contributors · OpenMapTiles · OpenFreeMap</Text>
       </View>
     </ScrollView>
   );

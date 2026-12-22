@@ -25,7 +25,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
         <View style={styles.container}>
           <Text style={styles.title}>Something went wrong</Text>
           <Text style={styles.message}>
-            The map could not be displayed. Please try again.
+            This screen could not be displayed. Please try again.
           </Text>
           <Pressable
             style={styles.button}

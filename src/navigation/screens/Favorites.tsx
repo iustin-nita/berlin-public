@@ -11,6 +11,7 @@ import { buildDistanceLine, haversineDistance } from './map/utils';
 import { getCategoryByKey } from '../../constants/categories';
 import { CategoryIcon } from '../../components/CategoryIcon';
 import { useTheme } from '../../hooks/useTheme';
+import { getCurrentLngLat } from '../../utils/currentPosition';
 
 type SortOption = 'distance' | 'recent';
 
@@ -43,8 +44,7 @@ export function Favorites() {
       try {
         const { status } = await Location.getForegroundPermissionsAsync();
         if (status === 'granted') {
-          const loc = await Location.getCurrentPositionAsync({});
-          setUserLocation([loc.coords.longitude, loc.coords.latitude]);
+          setUserLocation(await getCurrentLngLat());
         }
       } catch {}
     })();

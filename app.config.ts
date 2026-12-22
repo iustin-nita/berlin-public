@@ -6,10 +6,14 @@ import withMapLibreNetworking from './plugins/withMapLibreNetworking.js';
 // Dynamic Expo config equivalent of app.json
 
 // Public Worker URL only; database credentials never belong in the app.
-const COMMUNITY_API_URL = process.env.COMMUNITY_API_URL;
-if (process.env.EAS_BUILD === 'true' && !COMMUNITY_API_URL?.startsWith('https://')) {
-  throw new Error('Set COMMUNITY_API_URL to the deployed HTTPS Worker before building a store release');
+// The default is the live Worker, so a local build never ships with community status switched off.
+const COMMUNITY_API_URL = process.env.COMMUNITY_API_URL || 'https://berlin-public-community.iustin-nitza.workers.dev';
+if (process.env.EAS_BUILD === 'true' && !COMMUNITY_API_URL.startsWith('https://')) {
+  throw new Error('COMMUNITY_API_URL must be an HTTPS Worker URL in a store release');
 }
+
+const LOCATION_ONLY_WHILE_OPEN =
+  'Berlin Public only uses your location while the app is open, to show where you are and how far away amenities are.';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -24,11 +28,29 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.blobstudio.berlinpublic',
-    buildNumber: '10',
+    buildNumber: '11',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
-      NSLocationWhenInUseUsageDescription:
-        'We use your location to show nearby public amenities and calculate approximate distances.',
+      // Lets "Navigate" find these apps before falling back to Apple Maps.
+      LSApplicationQueriesSchemes: ['citymapper', 'comgooglemaps'],
+    },
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      // Community reports: a random installation ID and the chosen status.
+      NSPrivacyCollectedDataTypes: ['NSPrivacyCollectedDataTypeDeviceID', 'NSPrivacyCollectedDataTypeOtherUserContent'].map((type) => ({
+        NSPrivacyCollectedDataType: type,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+      })),
+      // Same reasons as the manifests of the bundled libraries.
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1', '85F4.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+      ],
     },
   },
   android: {
@@ -69,7 +91,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-location',
       {
-        locationWhenInUsePermission: 'Show your location and find nearby public amenities.',
+        // This plugin owns the iOS usage strings; values in ios.infoPlist are overwritten.
+        locationWhenInUsePermission:
+          'Berlin Public uses your location to show where you are on the map and how far away amenities are. For example, it shows the walking time to the closest public toilet.',
+        // The app never asks for these. expo-location links the APIs, so Apple's
+        // upload check needs a string; the defaults wrongly suggest the app uses them.
+        locationAlwaysAndWhenInUsePermission: LOCATION_ONLY_WHILE_OPEN,
+        locationAlwaysPermission: LOCATION_ONLY_WHILE_OPEN,
+        motionUsagePermission: 'Berlin Public does not use motion data.',
       },
     ],
     '@maplibre/maplibre-react-native',

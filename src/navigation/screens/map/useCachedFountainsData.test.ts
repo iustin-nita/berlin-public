@@ -1,17 +1,17 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fetchWithTimeout } from '../../../constants/datasets';
+import { fetchJson } from '../../../constants/datasets';
 import { useCachedFountainsData } from './useCachedFountainsData';
 
 const { act, create } = require('react-test-renderer');
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
-jest.mock('../../../constants/datasets', () => ({ fetchWithTimeout: jest.fn() }));
+jest.mock('../../../constants/datasets', () => ({ fetchJson: jest.fn() }));
 
 let value: ReturnType<typeof useCachedFountainsData>;
 let renderer: { unmount: () => void };
 function Harness() { value = useCachedFountainsData(); return null; }
-const request = fetchWithTimeout as jest.Mock;
-const response = (id: string) => ({ json: async () => ({ type: 'FeatureCollection', features: [{ id, geometry: { type: 'Point', coordinates: [13.4, 52.5] }, properties: { name: id } }] }) });
+const request = fetchJson as jest.Mock;
+const response = (id: string) => ({ type: 'FeatureCollection', features: [{ id, geometry: { type: 'Point', coordinates: [13.4, 52.5] }, properties: { name: id } }] });
 
 beforeEach(async () => {
   jest.clearAllMocks();

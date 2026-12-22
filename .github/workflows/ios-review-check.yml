@@ -1,0 +1,124 @@
+name: iOS review check
+
+# Builds the Release app and walks through it on iPhone and iPad simulators the
+# way an App Review tester does. Runs on free GitHub runners; needs no secrets.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**', 'fix/ios-*']
+    paths-ignore: ['**/*.md', 'metadata/**', 'backend/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-review-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Public endpoint, also embedded in the store builds.
+  COMMUNITY_API_URL: https://berlin-public-community.iustin-nitza.workers.dev
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx jest
+
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build Release for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/BerlinPublic.xcworkspace -scheme BerlinPublic \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | tee xcodebuild.log | grep -E 'error:|BUILD|Xcode ' || test "${PIPESTATUS[0]}" -eq 0
+      - name: Check the built Info.plist
+        run: |
+          plist=build/Build/Products/Release-iphonesimulator/BerlinPublic.app/Info.plist
+          plutil -p "$plist"
+          plutil -extract UIApplicationSceneManifest raw "$plist" >/dev/null
+          ! plutil -extract NSLocalNetworkUsageDescription raw "$plist"
+          ! plutil -extract NSBonjourServices raw "$plist"
+          test -f "$(dirname "$plist")/PrivacyInfo.xcprivacy"
+      - run: ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/BerlinPublic.app BerlinPublic.app.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: BerlinPublic.app.zip, retention-days: 7 }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: xcodebuild-log, path: xcodebuild.log, retention-days: 7 }
+
+  walkthrough:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iphone-ios27, runner: xcode-27, family: iPhone }
+          - { name: ipad-ios27, runner: xcode-27, family: iPad }
+          - { name: iphone-ios26, runner: macos-26, family: iPhone }
+          - { name: ipad-ios26, runner: macos-26, family: iPad }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+      APP_ID: com.blobstudio.berlinpublic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app }
+      - name: Boot simulator and install the app
+        run: |
+          ditto -x -k BerlinPublic.app.zip .
+          udid=$(node scripts/pick-simulator.mjs ${{ matrix.family }})
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          mkdir -p results
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" BerlinPublic.app
+      - name: Cold launch five times and stay alive
+        run: |
+          for i in 1 2 3 4 5; do
+            pid=$(xcrun simctl launch --terminate-running-process "$UDID" "$APP_ID" | awk '{print $2}')
+            sleep 12
+            xcrun simctl io "$UDID" screenshot "results/launch-$i.png"
+            kill -0 "$pid" || { echo "App died after launch $i"; exit 1; }
+          done
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Location denied
+        run: maestro --device "$UDID" test --test-output-dir results/deny .maestro/review-deny-location.yml
+      - name: Location allowed, outside Berlin, rotated
+        if: success() || failure()
+        run: maestro --device "$UDID" test --test-output-dir results/allow .maestro/review-allow-california.yml
+      - name: Collect crash reports
+        if: always()
+        run: |
+          mkdir -p results/crashes
+          cp ~/Library/Logs/DiagnosticReports/BerlinPublic* results/crashes/ 2>/dev/null || true
+          ! ls results/crashes/* 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'results-${{ matrix.name }}', path: results, retention-days: 14 }

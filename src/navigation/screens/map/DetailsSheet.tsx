@@ -74,9 +74,10 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
 
   const handleOpenUrl = React.useCallback(async (url: string) => {
     try {
-      const supported = await Linking.canOpenURL(url);
-      if (supported) await Linking.openURL(url);
-    } catch {}
+      await Linking.openURL(url);
+    } catch {
+      toast.error('Could not open the link');
+    }
   }, []);
 
   const metaChips = React.useMemo(() => {
@@ -100,7 +101,7 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
       }
     }
     if (selected.type === 'coolSpace' && selected.coolSpace) {
-      if (selected.coolSpace.wheelchairAccessible === true) chips.push({ iconName: 'check-circle', label: 'Accessible' });
+      if (selected.coolSpace.wheelchairAccess === 'yes') chips.push({ iconName: 'check-circle', label: 'Accessible' });
     }
     if (selected.type === 'evCharging' && selected.evCharging) {
       if (selected.evCharging.isPublic === true) chips.push({ iconName: 'globe', label: 'Public' });
@@ -187,6 +188,9 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
             {/* Drinking fountain details */}
             {selected.type === 'drinking' && selected.drinking ? (
               <View style={styles.detailsCard}>
+                {selected.drinking.restrictions ? (
+                  <DetailRow label="Notice" value={selected.drinking.restrictions} />
+                ) : null}
                 {selected.drinking.fountainType ? (
                   <DetailRow label="Type" value={selected.drinking.fountainType} />
                 ) : null}
@@ -202,21 +206,7 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
                   return null;
                 })()}
                 {selected.drinking.infoUrl ? (
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Website</Text>
-                    <View style={styles.detailValueContainer}>
-                      <Pressable
-                        onPress={() => handleOpenUrl(selected.drinking!.infoUrl!)}
-                        accessibilityRole="link"
-                        style={styles.linkRow}
-                      >
-                        <Text style={[styles.detailValue, styles.link]} numberOfLines={1}>
-                          {selected.drinking.infoUrl}
-                        </Text>
-                        <Feather name="external-link" size={14} color="#1d4ed8" />
-                      </Pressable>
-                    </View>
-                  </View>
+                  <LinkRow label="Website" text="Berliner Wasserbetriebe" onPress={() => handleOpenUrl(selected.drinking!.infoUrl!)} />
                 ) : null}
               </View>
             ) : null}
@@ -249,9 +239,11 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
             {/* Bathing spot details */}
             {selected.type === 'bathing' && selected.bathing ? (
               <View style={styles.detailsCard}>
-                {selected.bathing.waterQuality ? <DetailRow label="Water quality" value={selected.bathing.waterQuality} /> : null}
-                {selected.bathing.cyanobacteria ? <DetailRow label="Cyanobacteria" value={selected.bathing.cyanobacteria} /> : null}
-                {selected.bathing.season ? <DetailRow label="Season" value={selected.bathing.season} /> : null}
+                {selected.bathing.waterQuality ? <DetailRow label="EU rating" value={selected.bathing.waterQuality} /> : null}
+                {selected.bathing.algaeHistory ? <DetailRow label="Blue-green algae" value="Seen here in past seasons" /> : null}
+                {selected.bathing.infoUrl ? (
+                  <LinkRow label="Current status" text="Official city page" onPress={() => handleOpenUrl(selected.bathing!.infoUrl!)} />
+                ) : null}
                 {selected.bathing.district ? <DetailRow label="District" value={selected.bathing.district} /> : null}
               </View>
             ) : null}
@@ -261,8 +253,11 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
               <View style={styles.detailsCard}>
                 {selected.coolSpace.spaceType ? <DetailRow label="Type" value={selected.coolSpace.spaceType} /> : null}
                 {selected.coolSpace.hours ? <DetailRow label="Hours" value={selected.coolSpace.hours} /> : null}
-                {selected.coolSpace.wheelchairAccessible != null ? (
-                  <DetailRow label="Accessible" value={selected.coolSpace.wheelchairAccessible ? 'Yes' : 'No'} />
+                {selected.coolSpace.wheelchairAccess ? (
+                  <DetailRow
+                    label="Wheelchair access"
+                    value={{ yes: 'Yes', limited: 'Limited', no: 'No' }[selected.coolSpace.wheelchairAccess]}
+                  />
                 ) : null}
                 {selected.coolSpace.district ? <DetailRow label="District" value={selected.coolSpace.district} /> : null}
               </View>
@@ -271,22 +266,13 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
             {/* BBQ area details */}
             {selected.type === 'bbq' && selected.bbq ? (
               <View style={styles.detailsCard}>
+                {selected.bbq.address ? <DetailRow label="Address" value={selected.bbq.address} /> : null}
                 {selected.bbq.fee ? <DetailRow label="Fee" value={selected.bbq.fee} /> : null}
-                {selected.bbq.rules ? <DetailRow label="Rules" value={selected.bbq.rules} /> : null}
+                {selected.bbq.rulesUrl ? (
+                  <LinkRow label="Rules" text="Read the rules" onPress={() => handleOpenUrl(selected.bbq!.rulesUrl!)} />
+                ) : null}
                 {selected.bbq.bookingUrl ? (
-                  <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Booking</Text>
-                    <View style={styles.detailValueContainer}>
-                      <Pressable
-                        onPress={() => handleOpenUrl(selected.bbq!.bookingUrl!)}
-                        accessibilityRole="link"
-                        style={styles.linkRow}
-                      >
-                        <Text style={[styles.detailValue, styles.link]} numberOfLines={1}>Book online</Text>
-                        <Feather name="external-link" size={14} color="#1d4ed8" />
-                      </Pressable>
-                    </View>
-                  </View>
+                  <LinkRow label="Booking" text="Book online" onPress={() => handleOpenUrl(selected.bbq!.bookingUrl!)} />
                 ) : null}
                 {selected.bbq.district ? <DetailRow label="District" value={selected.bbq.district} /> : null}
               </View>
@@ -317,7 +303,7 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
             {selected.type === 'playground' && selected.playground ? (
               <View style={styles.detailsCard}>
                 {selected.playground.area != null ? <DetailRow label="Area" value={`${selected.playground.area} m²`} /> : null}
-                {selected.playground.equipment ? <DetailRow label="Equipment" value={selected.playground.equipment} /> : null}
+                {selected.playground.details ? <DetailRow label="Details" value={selected.playground.details} /> : null}
                 {selected.playground.district ? <DetailRow label="District" value={selected.playground.district} /> : null}
               </View>
             ) : null}
@@ -474,6 +460,22 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
   );
 }
 
+/** Detail row whose value opens a web page */
+function LinkRow({ label, text, onPress }: { label: string; text: string; onPress: () => void }) {
+  const styles = useDetailStyles();
+  return (
+    <View style={styles.detailRow}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <View style={styles.detailValueContainer}>
+        <Pressable onPress={onPress} accessibilityRole="link" hitSlop={8} style={styles.linkRow}>
+          <Text style={[styles.detailValue, styles.link]}>{text}</Text>
+          <Feather name="external-link" size={14} color="#1d4ed8" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 /** Simple detail row helper */
 function DetailRow({ label, value }: { label: string; value: string }) {
   const styles = useDetailStyles();
@@ -532,7 +534,7 @@ const baseStyles = StyleSheet.create({
   detailValueContainer: { flex: 1, alignItems: 'flex-start', gap: 4 },
   detailValue: { color: '#0F172A', fontSize: 13.5, lineHeight: 19 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  link: { color: palette.blue, fontWeight: '600' },
+  link: { color: palette.blue, fontWeight: '600', flexShrink: 1 },
   statusCard: { backgroundColor: '#F6F8FB', borderRadius: 16, padding: 15, marginTop: 14, gap: 11, borderWidth: 1, borderColor: '#EDF1F5' },
   statusHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statusLabel: { color: '#64748B', fontSize: 11, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },

@@ -3,6 +3,7 @@ import {
   buildDistanceLine,
   getFeatureCoordinate,
   getSanitizedInfo,
+  getWalkingInfo,
   isTwentyFourSeven,
 } from './utils';
 
@@ -13,6 +14,16 @@ describe('map utils', () => {
     coordinates: [13.405, 52.52],
     type: 'drinking',
   };
+
+  it('shows no walking time to a user far outside Berlin', () => {
+    const cupertino: [number, number] = [-122.009, 37.3349];
+    expect(getWalkingInfo(cupertino, feature.coordinates)).toBeNull();
+    expect(buildDistanceLine(cupertino, feature)).toBe('');
+  });
+
+  it('shows distance and walking time inside Berlin', () => {
+    expect(getWalkingInfo([13.4, 52.52], feature.coordinates)).toEqual({ distanceText: '338 m', etaMinutes: 5 });
+  });
 
   it('returns an empty distance line when location data is missing', () => {
     expect(buildDistanceLine(null, feature)).toBe('');

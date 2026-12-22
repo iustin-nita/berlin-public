@@ -8,7 +8,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { MapScreenWithBoundary as MapScreen } from './screens/Map';
-import { Profile } from './screens/Profile';
 import { Settings } from './screens/Settings';
 import { Favorites } from './screens/Favorites';
 import { NotFound } from './screens/NotFound';
@@ -70,18 +69,6 @@ const RootStack = createNativeStackNavigator({
         headerShown: false,
       },
     },
-    Profile: {
-      screen: Profile,
-      linking: {
-        path: ':user(@[a-zA-Z0-9-_]+)',
-        parse: {
-          user: (value) => value.replace(/^@/, ''),
-        },
-        stringify: {
-          user: (value) => `@${value}`,
-        },
-      },
-    },
     Settings: {
       screen: Settings,
       options: ({ navigation }) => ({
@@ -96,7 +83,7 @@ const RootStack = createNativeStackNavigator({
     NotFound: {
       screen: NotFound,
       options: {
-        title: '404',
+        title: 'Page not found',
       },
       linking: {
         path: '*',

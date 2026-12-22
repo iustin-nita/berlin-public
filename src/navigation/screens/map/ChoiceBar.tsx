@@ -16,7 +16,7 @@ export function ChoiceBar({ candidates, onPick }: ChoiceBarProps) {
         {candidates.map((c) => (
           <Pressable key={c.id} style={styles.choiceItem} onPress={() => onPick(c)}>
             <Text numberOfLines={1} style={styles.choiceText}>
-              {c.title}
+              {c.evCharging?.powerKw != null ? `${c.title} · ${c.evCharging.powerKw} kW` : c.title}
             </Text>
           </Pressable>
         ))}
