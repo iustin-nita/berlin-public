@@ -90,7 +90,7 @@ Steps that need the owner, in this order:
 1. Read Apple's message in App Store Connect and compare it with the list above.
 2. Merge the change to `main`, so `SUPPORT.md` and the updated privacy policy are public.
 3. In App Store Connect, set the Support URL and Marketing URL to `https://github.com/iustin-nita/berlin-public/blob/main/SUPPORT.md`. The old page leads with a Google Play badge (guideline 2.3.10). Update the description from `metadata/version/1.1.0/en-US.json`.
-4. Replace iPhone screenshot 2. The current file shows a blue development bar ("Refreshing...") at the top.
+4. Upload `metadata/screenshots/iphone-store/02-details.png` as iPhone screenshot 2. The previous file showed a blue development bar ("Refreshing...") at the top, so check the uploaded one. The new file is a capture of the release build on iPhone / iOS 27.
 5. Run `npm ci` and `npm run prebuild:ios`, then archive and sign build **11**. Check `extra.communityApiUrl` in the archived `EXConstants.bundle/app.config`.
 6. Install build 11 from TestFlight: fresh install, deny location, browse, open details, restart.
 7. Attach build 11, answer in the Resolution Center, and resubmit the existing submission.
