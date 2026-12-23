@@ -79,7 +79,7 @@ jobs:
           - { name: ipad-ios26, runner: macos-26, family: iPad }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       MAESTRO_CLI_NO_ANALYTICS: '1'
       MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
@@ -113,10 +113,6 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-      - name: Record the first map on the simulator as it is
-        if: matrix.family == 'iPhone'
-        continue-on-error: true
-        run: scripts/record-first-map.sh results/first-map-as-is
       # Without a device certificate the simulator's push service reconnects without end. The app has no push.
       - name: Stop the simulator's push service and let the Mac settle
         run: |
@@ -124,14 +120,10 @@ jobs:
           xcrun simctl spawn "$UDID" launchctl list | grep com.apple.apsd || echo "The push service is stopped"
           for _ in $(seq 60); do
             load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
-            [ "$load" -lt 8 ] && break
+            [ "$load" -lt 25 ] && break
             sleep 5
           done
           echo "Load $load"
-      - name: Record the first map on the settled simulator
-        if: matrix.family == 'iPhone'
-        continue-on-error: true
-        run: scripts/record-first-map.sh results/first-map-settled
       - name: Location denied
         run: maestro --device "$UDID" test -e FAMILY=${{ matrix.family }} --test-output-dir results/deny .maestro/review-deny-location.yml
       - name: Location allowed, outside Berlin, rotated
@@ -140,6 +132,22 @@ jobs:
       - name: iPad in landscape
         if: (success() || failure()) && matrix.family == 'iPad'
         run: maestro --device "$UDID" test --test-output-dir results/landscape .maestro/review-ipad-landscape.yml
+      # The simulator uses the Mac's name lookup, so an entry in /etc/hosts blocks a server for the app.
+      - name: Start without a connection
+        id: blocked
+        if: success() || failure()
+        run: |
+          for host in gdi.berlin.de tiles.openfreemap.org; do
+            printf '127.0.0.1 %s # review\n::1 %s # review\n' "$host" "$host" | sudo tee -a /etc/hosts
+          done
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+          maestro --device "$UDID" test --test-output-dir results/no-connection .maestro/review-no-connection.yml
+      - name: The connection returns
+        if: (success() || failure()) && steps.blocked.outcome == 'success'
+        run: |
+          sudo sed -i '' '/# review$/d' /etc/hosts
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+          maestro --device "$UDID" test --test-output-dir results/connection-returns .maestro/review-connection-returns.yml
       - name: Collect crash reports
         if: always()
         run: |

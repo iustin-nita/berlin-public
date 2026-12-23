@@ -64,3 +64,23 @@ test('a loaded category shows while another one is still downloading', async () 
   expect(value.features).toHaveLength(2);
   expect(value.loading).toBe(false);
 });
+
+test('failed categories load by themselves once the connection returns', async () => {
+  jest.useFakeTimers();
+  try {
+    await AsyncStorage.setItem('category:selection:v1', JSON.stringify(['drinking', 'toilet']));
+    request.mockImplementation((url: string) => url.includes('trinkwasserbrunnen') ? Promise.resolve(response('fountain')) : Promise.reject(new Error('offline')));
+    await act(async () => { renderer = create(React.createElement(Harness)); });
+    await act(async () => { jest.advanceTimersByTime(15000); });
+    expect(value.error).toContain('Toilets');
+    request.mockImplementation(() => Promise.resolve(response('toilet')));
+    await act(async () => { jest.advanceTimersByTime(15000); });
+    expect(value.error).toBeNull();
+    expect(value.features).toHaveLength(2);
+    await act(async () => { jest.advanceTimersByTime(60000); });
+    expect(request.mock.calls.filter(([url]) => url.includes('trinkwasserbrunnen'))).toHaveLength(1);
+    expect(request).toHaveBeenCalledTimes(4);
+  } finally {
+    jest.useRealTimers();
+  }
+});

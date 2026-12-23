@@ -1,0 +1,26 @@
+# First start while the map and the amenity feeds cannot be reached. The workflow blocks both servers.
+appId: com.blobstudio.berlinpublic
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      location: never
+- extendedWaitUntil:
+    visible: Welcome to Berlin Public
+    timeout: 60000
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Retry loading amenity data
+    timeout: 60000
+- takeScreenshot: connection-01-none
+- tapOn: Retry loading amenity data
+- extendedWaitUntil:
+    visible: Retry loading amenity data
+    timeout: 60000
+- tapOn: Switch to list view
+- extendedWaitUntil:
+    visible: Refresh data
+    timeout: 60000
+- takeScreenshot: connection-02-none-list
+- tapOn: Switch to map view

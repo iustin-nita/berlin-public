@@ -85,6 +85,9 @@ Fixed in the app:
 - 1.5: no contact option in the app.
 - 2.1(a), iPad: after a turn from landscape to portrait (or when the window got taller), the closed filter panel and an empty details panel slid into view over the map, and an invisible layer blocked every tap on the map screen. Build 10 has this too.
 - iPad: on first launch the area beside the "Tap any marker" hint ignored taps; in a short window the "Select a place" chooser sat behind the search bar; in a narrow window or with large text the Contact label in Settings was squeezed.
+- First map after an install: MapLibre compiles its shaders on the main thread, which stops the screen for seconds. The loading sign disappeared just before that; now it stays until the map is drawn, and the "Tap any marker" hint waits for it too.
+- 5.1.1(i): the app asked a Google server (`clients3.google.com`) every minute whether the internet works. The privacy policy did not mention it. The check is gone; it also showed "You're offline" on every network that blocks that server.
+- 2.1(a): after a failed first download the app stayed empty until the user tapped Retry. It now tries failed categories again every 15 seconds.
 - iPhone is portrait only. iPad keeps all orientations.
 
 Steps that need the owner, in this order:

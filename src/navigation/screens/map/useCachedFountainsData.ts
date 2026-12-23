@@ -10,6 +10,7 @@ const SELECTION_KEY = 'category:selection:v1';
 const CACHE_MAX_AGE = 24 * 60 * 60 * 1000; // 24h
 // Switching categories must not download the others again (up to 8 MB).
 const REFETCH_AFTER = 10 * 60 * 1000;
+const RETRY_AFTER = 15 * 1000;
 
 type CacheData = {
   data: FeatureProps[];
@@ -157,6 +158,16 @@ export function useCachedFountainsData(): UseCachedDataReturn {
     })();
     return () => { mounted = false; };
   }, [activeCategories, selectionLoaded, fetchActive]);
+
+  // The connection can return without any action by the user, so failed categories are tried again.
+  useEffect(() => {
+    if (!error) return;
+    let current = true;
+    const timer = setInterval(() => {
+      fetchActive(false).then((failure) => { if (current) setError(failure); });
+    }, RETRY_AFTER);
+    return () => { current = false; clearInterval(timer); };
+  }, [error, fetchActive]);
 
   return { features, loading, error, cacheAge, isStale, hasCachedData, activeCategories, toggleCategory, setCategories, refresh };
 }
