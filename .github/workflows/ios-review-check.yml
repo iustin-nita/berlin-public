@@ -125,13 +125,13 @@ jobs:
           done
           echo "Load $load"
       - name: Location denied
-        run: maestro --device "$UDID" test -e FAMILY=${{ matrix.family }} --test-output-dir results/deny .maestro/review-deny-location.yml
+        run: scripts/ios-review-flow.sh results/deny .maestro/review-deny-location.yml -e FAMILY=${{ matrix.family }}
       - name: Location allowed, outside Berlin, rotated
         if: success() || failure()
-        run: maestro --device "$UDID" test -e FAMILY=${{ matrix.family }} --test-output-dir results/allow .maestro/review-allow-california.yml
+        run: scripts/ios-review-flow.sh results/allow .maestro/review-allow-california.yml -e FAMILY=${{ matrix.family }}
       - name: iPad in landscape
         if: (success() || failure()) && matrix.family == 'iPad'
-        run: maestro --device "$UDID" test --test-output-dir results/landscape .maestro/review-ipad-landscape.yml
+        run: scripts/ios-review-flow.sh results/landscape .maestro/review-ipad-landscape.yml
       # The simulator uses the Mac's name lookup. A local server with a wrong certificate answers for the
       # feeds and the map, like the sign-in page of a hotel network. MapLibre never repeats that request.
       - name: Start on a network with a sign-in page
@@ -147,12 +147,12 @@ jobs:
           EOF
           bash "$RUNNER_TEMP/network.sh" "gdi.berlin.de tiles.openfreemap.org"
           curl -sk --retry 5 --retry-connrefused --max-time 20 https://gdi.berlin.de -o /dev/null || { cat "$RUNNER_TEMP/server.txt"; exit 1; }
-          maestro --device "$UDID" test --test-output-dir results/no-connection .maestro/review-no-connection.yml
+          scripts/ios-review-flow.sh results/no-connection .maestro/review-no-connection.yml
       - name: The connection returns
         if: (success() || failure()) && steps.blocked.outcome == 'success'
         run: |
           bash "$RUNNER_TEMP/network.sh" ""
-          maestro --device "$UDID" test --test-output-dir results/connection-returns .maestro/review-connection-returns.yml
+          scripts/ios-review-flow.sh results/connection-returns .maestro/review-connection-returns.yml
       # The saved map style is valid for one day. The app shows the old one, and its update fails.
       - name: Start on the next day without a connection
         if: (success() || failure()) && steps.blocked.outcome == 'success'
@@ -162,7 +162,7 @@ jobs:
           db=$(find "$data" -name 'cache.db' | head -1)
           sqlite3 "$db" "UPDATE resources SET expires = 1; UPDATE tiles SET expires = 1; SELECT url, expires, must_revalidate FROM resources;"
           bash "$RUNNER_TEMP/network.sh" "gdi.berlin.de tiles.openfreemap.org"
-          maestro --device "$UDID" test --test-output-dir results/next-day .maestro/review-next-day.yml
+          scripts/ios-review-flow.sh results/next-day .maestro/review-next-day.yml
       - name: Collect crash reports
         if: always()
         run: |
