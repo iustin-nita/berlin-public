@@ -87,7 +87,10 @@ Fixed in the app:
 - iPad: on first launch the area beside the "Tap any marker" hint ignored taps; in a short window the "Select a place" chooser sat behind the search bar; in a narrow window or with large text the Contact label in Settings was squeezed.
 - First map after an install: MapLibre compiles its shaders on the main thread, which stops the screen for seconds. The loading sign disappeared just before that; now it stays until the map is drawn, and the "Tap any marker" hint waits for it too.
 - 5.1.1(i): the app asked a Google server (`clients3.google.com`) every minute whether the internet works. The privacy policy did not mention it. The check is gone; it also showed "You're offline" on every network that blocks that server.
-- 2.1(a): after a failed first download the app stayed empty until the user tapped Retry. It now tries failed categories again every 15 seconds.
+- 2.1(a): after a failed first download the app stayed empty until the user tapped Retry. It now tries failed categories again after 15 seconds, then after longer pauses of up to a minute.
+- 2.1(a): on a network with a sign-in page, or after one failed secure connection, the map stayed on "Map failed to load" until the user tapped Retry, because MapLibre never repeats that request. The app now opens the map again by itself.
+- 2.1(a): on a start without a connection, a day or more after the last use, "Map failed to load" could cover a saved map that worked. The card also promised saved places on a first start, when there are none. A favorite did not open while the map was missing.
+- Privacy policy: it now names the maps apps that receive a destination, and says that a Google backup on Android may keep a copy of the local data.
 - iPhone is portrait only. iPad keeps all orientations.
 
 Steps that need the owner, in this order:

@@ -79,7 +79,7 @@ jobs:
           - { name: ipad-ios26, runner: macos-26, family: iPad }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 70
     env:
       MAESTRO_CLI_NO_ANALYTICS: '1'
       MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
@@ -146,7 +146,7 @@ jobs:
           sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
           EOF
           bash "$RUNNER_TEMP/network.sh" "gdi.berlin.de tiles.openfreemap.org"
-          curl -sk --max-time 10 https://gdi.berlin.de | head -3 || { cat "$RUNNER_TEMP/server.txt"; exit 1; }
+          curl -sk --retry 5 --retry-connrefused --max-time 20 https://gdi.berlin.de -o /dev/null || { cat "$RUNNER_TEMP/server.txt"; exit 1; }
           maestro --device "$UDID" test --test-output-dir results/no-connection .maestro/review-no-connection.yml
       - name: The connection returns
         if: (success() || failure()) && steps.blocked.outcome == 'success'
