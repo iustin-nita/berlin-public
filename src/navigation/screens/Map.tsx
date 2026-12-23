@@ -416,6 +416,8 @@ export function MapScreen() {
   // The card explains the problem and offers Retry, so other banners stay hidden with it.
   const showStateCard = viewMode === 'map' && !selected && !filterOpen
     && (mapLoadFailed || Boolean(!loading && error && !hasCachedData));
+  // Places can arrive seconds before the map style; a blank map must show that it still loads.
+  const showSpinner = loading || (viewMode === 'map' && !styleLoaded && !mapLoadFailed && !showStateCard);
 
   const handleToggleView = React.useCallback(() => {
     lightImpact();
@@ -547,7 +549,7 @@ export function MapScreen() {
         ) : null}
       </MapView>
 
-      {loading && (
+      {showSpinner && (
         // Never block the map: a slow feed can take up to 30 seconds.
         <View style={styles.loadingOverlay} pointerEvents="none">
           <ActivityIndicator />

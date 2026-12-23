@@ -119,6 +119,18 @@ jobs:
       - name: iPad in landscape
         if: (success() || failure()) && matrix.family == 'iPad'
         run: maestro --device "$UDID" test --test-output-dir results/landscape .maestro/review-ipad-landscape.yml
+      # Drawing the first map can stop the app for seconds on these machines, which have no real GPU.
+      # The stacks show whether the time goes to the simulated GPU or to our own code.
+      - name: Record what the app does while it draws the first map
+        if: success() || failure()
+        continue-on-error: true
+        run: |
+          mkdir -p results/stacks
+          for i in 1 2; do
+            pid=$(xcrun simctl launch --terminate-running-process "$UDID" "$APP_ID" | awk '{print $2}')
+            sudo sample "$pid" 25 20 -mayDie -file "results/stacks/launch-$i.txt"
+          done
+          sudo chown -R "$USER" results/stacks
       - name: Collect crash reports
         if: always()
         run: |

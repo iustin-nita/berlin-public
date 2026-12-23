@@ -213,6 +213,21 @@ test('chargers that read the same open directly instead of asking', async () => 
   expect(find('DetailsSheet')[0].props.selected.title).toBe('Altstädter Ring 20');
 });
 
+test('a map that is still blank shows a spinner until its style has loaded', async () => {
+  await act(async () => { tree = create(<MapScreen />); });
+  expect(find('ActivityIndicator')).toHaveLength(1);
+  await act(async () => find('TopChrome')[0].props.onToggleView());
+  expect(find('ActivityIndicator')).toHaveLength(0);
+  await act(async () => find('TopChrome')[0].props.onToggleView());
+  await act(async () => { find('MapView')[0].props.onDidFailLoadingMap(); });
+  expect(find('ActivityIndicator')).toHaveLength(0);
+  expect(text()).toContain('Map failed to load');
+  await tap('Retry loading amenity data');
+  expect(find('ActivityIndicator')).toHaveLength(1);
+  await act(async () => { find('MapView')[0].props.onDidFinishLoadingStyle(); });
+  expect(find('ActivityIndicator')).toHaveLength(0);
+});
+
 test('a failed first load shows one card with a working Retry', async () => {
   mockData = { ...mockData, features: [], error: 'Could not load: Toilets.', cacheAge: null, hasCachedData: false };
   await open();
