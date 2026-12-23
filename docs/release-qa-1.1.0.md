@@ -87,11 +87,11 @@ Date: 2026-09-13. Devices: iPhone 17 Pro / iOS 26.2, Pixel 9a emulator / Android
 
 ## Build 1.1.0 (11) QA (2026-12-23, before signing)
 
-Release build of commit `6b3bb84` on simulators: iPhone and iPad with iOS 26 and iOS 27 (`ios-review-check.yml`, run 51256527182).
+Release build of commit `1e6f0d9` on simulators: iPhone and iPad with iOS 26 and iOS 27 (`ios-review-check.yml`, run 51271901007). Every step passed on all four, each on its first run.
 
-- Passed on all four: five cold launches, no crash report; location denied; location allowed in California, with a turned iPad; first start on a network with a sign-in page; everything loads by itself once the connection returns; start on the next day without a connection keeps the saved map, list and details.
-- Two steps stopped on iOS 26 because the simulator lost a test tap (2 of 304 taps in two runs). It registered the tap twice and dropped the lift, so the app never got it. Not covered there: the list after the connection returned (iPhone, iOS 26) and the last part of the landscape check (iPad, iOS 26). The landscape check passed on the same iPad with commit `9273a19`, and both steps passed on iOS 27. `scripts/ios-review-flow.sh` now repeats a run only when the simulator logs such a lost tap.
+- Five cold launches, no crash report; location denied; location allowed in California, with a turned iPad; iPad in landscape with search, all filters, details, favorites and settings; first start on a network with a sign-in page; everything loads by itself once the connection returns; start on the next day without a connection keeps the saved map, list and details.
+- The run before it (51256527182, same app code) stopped at two steps on iOS 26 because the simulator lost a test tap: it registered the tap twice and dropped the lift, so the app never got it. `scripts/ios-review-flow.sh` repeats a flow only when the simulator logs such a tap.
 - The app contacts no Google server. Hosts in the app's log: Berlin's open data server, OpenFreeMap and the community Worker, plus one cancelled MapLibre default request (`demotiles.maplibre.org`) that never connects.
-- First map after an install: the screen stops for 2.9 to 5.1 seconds while MapLibre compiles its shaders (4 recordings on slow test Macs). A loading sign shows during that time. Not measured on a real iPhone.
+- First map after an install: MapLibre compiles its shaders on the main thread, which stops the screen. Four stack recordings show 2.9 to 5.1 seconds of it. On overloaded test Macs the whole stop reached 9.2 seconds (iPhone, iOS 26) and 15.8 seconds (iPad, iOS 26). In that iPad run the "Tap any marker" hint was not seen afterwards. A loading sign shows during the stop. Not measured on a real iPhone.
 - Tests: app 71/71, type check passed.
 - Open: TestFlight check of build 11 on a real iPhone, including the first map after an install.
