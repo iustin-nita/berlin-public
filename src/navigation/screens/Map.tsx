@@ -74,6 +74,7 @@ export function MapScreen() {
   const [candidates, setCandidates] = React.useState<FeatureProps[]>([]);
   // Render map layers only after the style is fully loaded to avoid Android dev-reload native view tag errors
   const [styleLoaded, setStyleLoaded] = React.useState(false);
+  const [mapDrawn, setMapDrawn] = React.useState(false);
   const [mapLoadFailed, setMapLoadFailed] = React.useState(false);
   const [mapAttempt, setMapAttempt] = React.useState(0);
 
@@ -138,17 +139,24 @@ export function MapScreen() {
     }
   }, [userLocation]);
 
-  // Check if user has seen the map hint, show if not
+  // Tiles that never arrive must not keep the map in its loading state.
+  React.useEffect(() => {
+    if (!styleLoaded || mapDrawn) return;
+    const timer = setTimeout(() => setMapDrawn(true), 15000);
+    return () => clearTimeout(timer);
+  }, [styleLoaded, mapDrawn]);
+
+  // Check if user has seen the map hint, show if not. It closes by itself, so it waits for the markers.
   React.useEffect(() => {
     (async () => {
       try {
         const hasSeenHint = await AsyncStorage.getItem('hasSeenMapHint');
-        if (!hasSeenHint && styleLoaded && features.length > 0) {
+        if (!hasSeenHint && mapDrawn && features.length > 0) {
           setShowMapHint(true);
         }
       } catch {}
     })();
-  }, [styleLoaded, features]);
+  }, [mapDrawn, features]);
 
   const handleDismissHint = React.useCallback(async () => {
     setShowMapHint(false);
@@ -416,11 +424,11 @@ export function MapScreen() {
   // The card explains the problem and offers Retry, so other banners stay hidden with it.
   const showStateCard = viewMode === 'map' && !selected && !filterOpen
     && (mapLoadFailed || Boolean(!loading && error && !hasCachedData));
-  // Places can arrive seconds before the map style; a blank map must show that it still loads.
-  const showSpinner = loading || (viewMode === 'map' && !styleLoaded && !mapLoadFailed && !showStateCard);
+  // Places can arrive seconds before the map, and the first drawing after an install compiles
+  // MapLibre's shaders on the main thread. A blank map must show that it still loads.
+  const showSpinner = loading || (viewMode === 'map' && !mapDrawn && !mapLoadFailed && !showStateCard);
 
   const handleToggleView = React.useCallback(() => {
-    lightImpact();
     setViewMode((v) => (v === 'map' ? 'list' : 'map'));
   }, []);
 
@@ -451,6 +459,7 @@ export function MapScreen() {
           setStyleLoaded(true);
           setMapLoadFailed(false);
         }}
+        onDidFinishRenderingMapFully={() => setMapDrawn(true)}
         onDidFailLoadingMap={() => {
           setMapLoadFailed(true);
           if (__DEV__) console.warn('[Map] Map loading error');
@@ -552,7 +561,7 @@ export function MapScreen() {
       {showSpinner && (
         // Never block the map: a slow feed can take up to 30 seconds.
         <View style={styles.loadingOverlay} pointerEvents="none">
-          <ActivityIndicator />
+          <ActivityIndicator size={mapDrawn ? 'small' : 'large'} accessibilityLabel="Loading map" />
         </View>
       )}
 
@@ -578,6 +587,7 @@ export function MapScreen() {
               onPress={() => {
                 if (mapLoadFailed) {
                   setStyleLoaded(false);
+                  setMapDrawn(false);
                   setMapLoadFailed(false);
                   setMapAttempt((attempt) => attempt + 1);
                 }

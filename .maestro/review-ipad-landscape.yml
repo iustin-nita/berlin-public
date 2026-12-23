@@ -14,7 +14,14 @@ appId: com.blobstudio.berlinpublic
 - extendedWaitUntil:
     visible: Switch to list view
     timeout: 60000
-- waitForAnimationToEnd
+- extendedWaitUntil:
+    notVisible: Loading map
+    timeout: 60000
+# The hint appears once the map is drawn, and closes by itself. A tap on it could hit the map behind it.
+- extendedWaitUntil:
+    visible: Dismiss hint
+    timeout: 10000
+    optional: true
 - extendedWaitUntil:
     notVisible: Dismiss hint
     timeout: 30000

@@ -37,17 +37,21 @@ appId: com.blobstudio.berlinpublic
 # The system prompt must appear; it is the 5.1.1(iv) rejection.
 - extendedWaitUntil:
     visible: "Don.t Allow"
-    timeout: 15000
+    # The app asks at once, but an overloaded test Mac once drew the prompt 32 seconds later.
+    timeout: 60000
 - takeScreenshot: deny-03-system-prompt
 - tapOn: "Don.t Allow"
 - extendedWaitUntil:
     visible: Open settings
     timeout: 30000
-# The hint appears once the map and the places have loaded, and closes by itself.
-# Tapping it at that moment would hit the map behind it.
+- takeScreenshot: deny-03b-map-loading
+- extendedWaitUntil:
+    notVisible: Loading map
+    timeout: 60000
+# The hint appears once the map is drawn, and closes by itself. A tap on it could hit the map behind it.
 - extendedWaitUntil:
     visible: Dismiss hint
-    timeout: 20000
+    timeout: 10000
     optional: true
 - extendedWaitUntil:
     notVisible: Dismiss hint

@@ -1,0 +1,26 @@
+# Fresh install to first map, nothing else. record-first-map.sh records what the app does meanwhile.
+appId: com.blobstudio.berlinpublic
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Welcome to Berlin Public
+    timeout: 60000
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: "Don.t Allow"
+    timeout: 60000
+- tapOn: "Don.t Allow"
+- extendedWaitUntil:
+    visible: Open settings
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: Loading map
+    timeout: 60000
+- tapOn: Switch to list view
+- extendedWaitUntil:
+    visible: "View .* on map"
+    timeout: 60000

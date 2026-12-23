@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { toast } from 'sonner-native';
 import { FeatureProps } from '../../types/api';
@@ -45,7 +46,7 @@ jest.mock('./map/MapTopChrome', () => ({ MapTopChrome: (props: object) => requir
 jest.mock('./map/navigationIntents', () => ({ openDirections: jest.fn(async () => {}) }));
 jest.mock('./map/FilterSheet', () => ({ FilterSheet: () => null }));
 jest.mock('./map/DetailsSheet', () => ({ DetailsSheet: (props: object) => require('react').createElement('DetailsSheet', props) }));
-jest.mock('./map/MapHint', () => ({ MapHint: () => null }));
+jest.mock('./map/MapHint', () => ({ MapHint: (props: object) => require('react').createElement('MapHint', props) }));
 jest.mock('../../components/CategoryIcon', () => ({ CategoryIcon: () => null }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 
@@ -63,6 +64,7 @@ const text = (): string => find('Text').flatMap((node: any) => node.props.childr
 async function open() {
   await act(async () => { tree = create(<MapScreen />); });
   await act(async () => { find('MapView')[0].props.onDidFinishLoadingStyle(); });
+  await act(async () => { find('MapView')[0].props.onDidFinishRenderingMapFully(); });
 }
 const tap = (label: string) => act(async () => {
   tree.root.findAll((node: any) => node.props.accessibilityLabel === label && node.props.onPress)[0].props.onPress();
@@ -71,8 +73,9 @@ const tapMarkers = (...ids: string[]) => act(async () => {
   await find('GeoJSONSource')[0].props.onPress({ nativeEvent: { features: ids.map((id) => ({ properties: { id } })) } });
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
+  await AsyncStorage.clear();
   mockData = {
     features: [place('a'), place('b')], loading: false, error: null, cacheAge: 0, isStale: false, hasCachedData: true,
     activeCategories: new Set(['toilet']), toggleCategory: jest.fn(), setCategories: jest.fn(), refresh: jest.fn(async () => {}),
@@ -213,7 +216,7 @@ test('chargers that read the same open directly instead of asking', async () => 
   expect(find('DetailsSheet')[0].props.selected.title).toBe('Altstädter Ring 20');
 });
 
-test('a map that is still blank shows a spinner until its style has loaded', async () => {
+test('a map that is still blank shows a spinner until it is drawn', async () => {
   await act(async () => { tree = create(<MapScreen />); });
   expect(find('ActivityIndicator')).toHaveLength(1);
   await act(async () => find('TopChrome')[0].props.onToggleView());
@@ -225,7 +228,23 @@ test('a map that is still blank shows a spinner until its style has loaded', asy
   await tap('Retry loading amenity data');
   expect(find('ActivityIndicator')).toHaveLength(1);
   await act(async () => { find('MapView')[0].props.onDidFinishLoadingStyle(); });
+  expect(find('ActivityIndicator')).toHaveLength(1);
+  await act(async () => { find('MapView')[0].props.onDidFinishRenderingMapFully(); });
   expect(find('ActivityIndicator')).toHaveLength(0);
+});
+
+test('the hint waits for a drawn map, and missing tiles do not keep the map loading', async () => {
+  jest.useFakeTimers();
+  try {
+    await act(async () => { tree = create(<MapScreen />); });
+    await act(async () => { find('MapView')[0].props.onDidFinishLoadingStyle(); });
+    expect(find('MapHint')).toHaveLength(0);
+    await act(async () => { jest.advanceTimersByTime(15000); });
+    expect(find('ActivityIndicator')).toHaveLength(0);
+    expect(find('MapHint')).toHaveLength(1);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('a failed first load shows one card with a working Retry', async () => {

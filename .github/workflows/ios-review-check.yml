@@ -79,7 +79,7 @@ jobs:
           - { name: ipad-ios26, runner: macos-26, family: iPad }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 50
+    timeout-minutes: 90
     env:
       MAESTRO_CLI_NO_ANALYTICS: '1'
       MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
@@ -97,6 +97,8 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" BerlinPublic.app
+          # A booted simulator can overload these small Macs, which delays the app and iOS itself.
+          nohup bash -c 'while :; do echo "$(date -u +%H:%M:%S) load $(sysctl -n vm.loadavg) $(memory_pressure | tail -1)"; sleep 5; done' > results/load.txt 2>&1 &
       - name: Cold launch five times and stay alive
         run: |
           for i in 1 2 3 4 5; do
@@ -111,6 +113,25 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Record the first map on the simulator as it is
+        if: matrix.family == 'iPhone'
+        continue-on-error: true
+        run: scripts/record-first-map.sh results/first-map-as-is
+      # Without a device certificate the simulator's push service reconnects without end. The app has no push.
+      - name: Stop the simulator's push service and let the Mac settle
+        run: |
+          xcrun simctl spawn "$UDID" launchctl bootout system/com.apple.apsd || true
+          xcrun simctl spawn "$UDID" launchctl list | grep com.apple.apsd || echo "The push service is stopped"
+          for _ in $(seq 60); do
+            load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            [ "$load" -lt 8 ] && break
+            sleep 5
+          done
+          echo "Load $load"
+      - name: Record the first map on the settled simulator
+        if: matrix.family == 'iPhone'
+        continue-on-error: true
+        run: scripts/record-first-map.sh results/first-map-settled
       - name: Location denied
         run: maestro --device "$UDID" test -e FAMILY=${{ matrix.family }} --test-output-dir results/deny .maestro/review-deny-location.yml
       - name: Location allowed, outside Berlin, rotated
@@ -119,18 +140,6 @@ jobs:
       - name: iPad in landscape
         if: (success() || failure()) && matrix.family == 'iPad'
         run: maestro --device "$UDID" test --test-output-dir results/landscape .maestro/review-ipad-landscape.yml
-      # Drawing the first map can stop the app for seconds on these machines, which have no real GPU.
-      # The stacks show whether the time goes to the simulated GPU or to our own code.
-      - name: Record what the app does while it draws the first map
-        if: success() || failure()
-        continue-on-error: true
-        run: |
-          mkdir -p results/stacks
-          for i in 1 2; do
-            pid=$(xcrun simctl launch --terminate-running-process "$UDID" "$APP_ID" | awk '{print $2}')
-            sudo sample "$pid" 25 20 -mayDie -file "results/stacks/launch-$i.txt"
-          done
-          sudo chown -R "$USER" results/stacks
       - name: Collect crash reports
         if: always()
         run: |
