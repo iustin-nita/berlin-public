@@ -10,15 +10,19 @@ import { MapScreen } from './Map';
 const { act, create } = require('react-test-renderer');
 
 const mockFlyTo = jest.fn();
+const mockMapMounted = jest.fn();
 let mockData: Record<string, unknown>;
 let mockNavigation: { pendingFeature: FeatureProps | null; clearPendingFeature: jest.Mock };
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('@maplibre/maplibre-react-native', () => {
-  const { createElement, forwardRef, useImperativeHandle } = require('react');
+  const { createElement, forwardRef, useEffect, useImperativeHandle } = require('react');
   const stub = (name: string) => (props: object) => createElement(name, props);
   return {
-    Map: stub('MapView'),
+    Map: (props: object) => {
+      useEffect(() => { mockMapMounted(); }, []);
+      return createElement('MapView', props);
+    },
     Camera: forwardRef((props: object, ref: unknown) => {
       useImperativeHandle(ref, () => ({ flyTo: mockFlyTo }));
       return createElement('Camera', props);
@@ -245,6 +249,46 @@ test('the hint waits for a drawn map, and missing tiles do not keep the map load
   } finally {
     jest.useRealTimers();
   }
+});
+
+test('a map that failed to load is opened again by itself', async () => {
+  jest.useFakeTimers();
+  try {
+    await act(async () => { tree = create(<MapScreen />); });
+    await act(async () => { find('MapView')[0].props.onDidFailLoadingMap(); });
+    await act(async () => { jest.advanceTimersByTime(15000); });
+    expect(mockMapMounted).toHaveBeenCalledTimes(2);
+    expect(text()).toContain('Map failed to load');
+    await act(async () => { find('MapView')[0].props.onDidFinishLoadingStyle(); });
+    expect(text()).not.toContain('Map failed to load');
+    await act(async () => { jest.advanceTimersByTime(120000); });
+    expect(mockMapMounted).toHaveBeenCalledTimes(2);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('a saved map stays usable when its update fails', async () => {
+  await open();
+  await act(async () => { find('MapView')[0].props.onDidFailLoadingMap(); });
+  expect(text()).not.toContain('Map failed to load');
+  expect(find('GeoJSONSource')).toHaveLength(1);
+});
+
+test('without saved places the failed map does not promise any', async () => {
+  mockData = { ...mockData, features: [], error: 'Could not load: Toilets.', cacheAge: null, hasCachedData: false };
+  await act(async () => { tree = create(<MapScreen />); });
+  await act(async () => { find('MapView')[0].props.onDidFailLoadingMap(); });
+  expect(text()).toContain('Check your connection');
+  expect(text()).not.toContain('Saved amenities');
+});
+
+test('a favorite opens while the map is still missing', async () => {
+  await act(async () => { tree = create(<MapScreen />); });
+  mockNavigation = { ...mockNavigation, pendingFeature: place('a') };
+  await act(async () => tree.update(<MapScreen />));
+  expect(find('DetailsSheet')[0].props.selected.id).toBe('a');
+  expect(mockNavigation.pendingFeature).toBeNull();
 });
 
 test('a failed first load shows one card with a working Retry', async () => {

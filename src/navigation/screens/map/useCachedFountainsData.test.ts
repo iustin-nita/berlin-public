@@ -74,7 +74,9 @@ test('failed categories load by themselves once the connection returns', async (
     await act(async () => { jest.advanceTimersByTime(15000); });
     expect(value.error).toContain('Toilets');
     request.mockImplementation(() => Promise.resolve(response('toilet')));
-    await act(async () => { jest.advanceTimersByTime(15000); });
+    await act(async () => { jest.advanceTimersByTime(29000); });
+    expect(value.error).toContain('Toilets');
+    await act(async () => { jest.advanceTimersByTime(1000); });
     expect(value.error).toBeNull();
     expect(value.features).toHaveLength(2);
     await act(async () => { jest.advanceTimersByTime(60000); });

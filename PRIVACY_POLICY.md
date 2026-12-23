@@ -1,6 +1,6 @@
 # Privacy Policy for Berlin Public
 
-**Last updated:** December 22, 2026
+**Last updated:** December 23, 2026
 
 Berlin Public is provided by Iustin Nita (Blob Studio). You can contact us at contact@blobstudio.dev about privacy, access to your data, or deletion requests.
 
@@ -8,7 +8,7 @@ Berlin Public is provided by Iustin Nita (Blob Studio). You can contact us at co
 
 Location access is optional and is requested while you use the app. Your location is used on your device to position the map and calculate straight-line distances to amenities. The app does not send your live location to our community reporting database. You can deny or revoke location access in your device settings and continue browsing Berlin's amenities.
 
-Address searches use your device's geocoding service, which may send your search to Apple or Google. Loading a map requests tiles for the area you view from OpenFreeMap. If you allow location access, this includes the area around you when you are in Berlin. When you open directions, the destination is passed to your chosen navigation app; that app handles its own location permissions and data processing.
+Address searches use your device's geocoding service, which may send your search to Apple or Google. Loading a map requests tiles for the area you view from OpenFreeMap. If you allow location access, this includes the area around you when you are in Berlin. When you open directions, the destination is passed to Citymapper, Google Maps or Apple Maps, depending on what is available on your device; that app handles its own location permissions and data processing.
 
 ## Community reports
 
@@ -20,7 +20,7 @@ Community report data is used to calculate shared status summaries. Reports from
 
 ## Data stored on your device
 
-Favorites, filter and sort preferences, onboarding preferences, the installation identifier, and cached public amenity data are stored locally. Cached amenity data remains available after a successful download. Map tiles, address search, live refreshes, and community reports need connectivity. The app does not offer a complete offline map download.
+Favorites, filter and sort preferences, onboarding preferences, the installation identifier, and cached public amenity data are stored locally. Cached amenity data remains available after a successful download. Map tiles, address search, live refreshes, and community reports need connectivity. The app does not offer a complete offline map download. On Android, your Google backup may keep a copy of this data and restore it when you reinstall the app.
 
 ## Service providers
 

@@ -83,8 +83,8 @@ Plus everything you need to actually use them:
    ```sh
    cp .env.example .env
    ```
-   Maps need **no key** (MapLibre + OpenFreeMap). Set the public `COMMUNITY_API_URL` —
-   without it, community reporting is unavailable. Database credentials are never included in the app. See
+   Maps need **no key** (MapLibre + OpenFreeMap). Set `COMMUNITY_API_URL` to your
+   own Worker: without it, the app uses the live community API, so test votes are real. Database credentials are never included in the app. See
    [`.env.example`](.env.example) for what each variable does.
 
 3. Start the dev server:

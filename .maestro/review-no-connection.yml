@@ -1,4 +1,4 @@
-# First start while the map and the amenity feeds cannot be reached. The workflow blocks both servers.
+# First start on a network with a sign-in page: a wrong server answers for the map and the amenity feeds.
 appId: com.blobstudio.berlinpublic
 ---
 - launchApp:
@@ -13,6 +13,8 @@ appId: com.blobstudio.berlinpublic
 - extendedWaitUntil:
     visible: Retry loading amenity data
     timeout: 60000
+- assertVisible: Map failed to load
+- assertNotVisible: ".*Saved amenities.*"
 - takeScreenshot: connection-01-none
 - tapOn: Retry loading amenity data
 - extendedWaitUntil:

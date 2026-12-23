@@ -132,22 +132,37 @@ jobs:
       - name: iPad in landscape
         if: (success() || failure()) && matrix.family == 'iPad'
         run: maestro --device "$UDID" test --test-output-dir results/landscape .maestro/review-ipad-landscape.yml
-      # The simulator uses the Mac's name lookup, so an entry in /etc/hosts blocks a server for the app.
-      - name: Start without a connection
+      # The simulator uses the Mac's name lookup. A local server with a wrong certificate answers for the
+      # feeds and the map, like the sign-in page of a hotel network. MapLibre never repeats that request.
+      - name: Start on a network with a sign-in page
         id: blocked
         if: success() || failure()
         run: |
-          for host in gdi.berlin.de tiles.openfreemap.org; do
-            printf '127.0.0.1 %s # review\n::1 %s # review\n' "$host" "$host" | sudo tee -a /etc/hosts
-          done
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=sign-in -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem"
+          sudo nohup openssl s_server -www -accept 443 -key "$RUNNER_TEMP/key.pem" -cert "$RUNNER_TEMP/cert.pem" > "$RUNNER_TEMP/server.txt" 2>&1 &
+          cat > "$RUNNER_TEMP/network.sh" <<'EOF'
+          sudo sed -i '' '/# review$/d' /etc/hosts
+          for host in $1; do printf '127.0.0.1 %s # review\n::1 %s # review\n' "$host" "$host" | sudo tee -a /etc/hosts; done
           sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+          EOF
+          bash "$RUNNER_TEMP/network.sh" "gdi.berlin.de tiles.openfreemap.org"
+          curl -sk --max-time 10 https://gdi.berlin.de | head -3 || { cat "$RUNNER_TEMP/server.txt"; exit 1; }
           maestro --device "$UDID" test --test-output-dir results/no-connection .maestro/review-no-connection.yml
       - name: The connection returns
         if: (success() || failure()) && steps.blocked.outcome == 'success'
         run: |
-          sudo sed -i '' '/# review$/d' /etc/hosts
-          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+          bash "$RUNNER_TEMP/network.sh" ""
           maestro --device "$UDID" test --test-output-dir results/connection-returns .maestro/review-connection-returns.yml
+      # The saved map style is valid for one day. The app shows the old one, and its update fails.
+      - name: Start on the next day without a connection
+        if: (success() || failure()) && steps.blocked.outcome == 'success'
+        run: |
+          xcrun simctl terminate "$UDID" "$APP_ID" || true
+          data=$(xcrun simctl get_app_container "$UDID" "$APP_ID" data)
+          db=$(find "$data" -name 'cache.db' | head -1)
+          sqlite3 "$db" "UPDATE resources SET expires = 1; UPDATE tiles SET expires = 1; SELECT url, expires, must_revalidate FROM resources;"
+          bash "$RUNNER_TEMP/network.sh" "gdi.berlin.de tiles.openfreemap.org"
+          maestro --device "$UDID" test --test-output-dir results/next-day .maestro/review-next-day.yml
       - name: Collect crash reports
         if: always()
         run: |

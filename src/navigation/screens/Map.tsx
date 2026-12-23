@@ -75,8 +75,10 @@ export function MapScreen() {
   // Render map layers only after the style is fully loaded to avoid Android dev-reload native view tag errors
   const [styleLoaded, setStyleLoaded] = React.useState(false);
   const [mapDrawn, setMapDrawn] = React.useState(false);
-  const [mapLoadFailed, setMapLoadFailed] = React.useState(false);
+  const [mapFailures, setMapFailures] = React.useState(0);
+  const mapLoadFailed = mapFailures > 0;
   const [mapAttempt, setMapAttempt] = React.useState(0);
+  const loadedStyle = React.useRef<string | null>(null);
 
   const cameraRef = React.useRef<CameraRef>(null);
   const sourceRef = React.useRef<GeoJSONSourceRef>(null);
@@ -138,6 +140,20 @@ export function MapScreen() {
       setIsOutOfBounds(!isInBerlin(lat, lon));
     }
   }, [userLocation]);
+
+  const remountMap = React.useCallback(() => {
+    loadedStyle.current = null;
+    setStyleLoaded(false);
+    setMapDrawn(false);
+    setMapAttempt((attempt) => attempt + 1);
+  }, []);
+
+  // MapLibre never repeats a style request that ended in a sign-in page or a failed secure connection.
+  React.useEffect(() => {
+    if (!mapFailures || !isOnline) return;
+    const timer = setTimeout(remountMap, Math.min(mapFailures, 4) * 15000);
+    return () => clearTimeout(timer);
+  }, [mapFailures, isOnline, remountMap]);
 
   // Tiles that never arrive must not keep the map in its loading state.
   React.useEffect(() => {
@@ -205,7 +221,7 @@ export function MapScreen() {
 
   // Handle navigation from Favorites to Map: fly to feature and select it
   React.useEffect(() => {
-    if (pendingFeature && styleLoaded && cameraRef.current) {
+    if (pendingFeature && cameraRef.current) {
       setViewMode('map');
       hasHandledPendingFeature.current = true;
 
@@ -456,12 +472,15 @@ export function MapScreen() {
         style={styles.map}
         mapStyle={colors.mapStyle}
         onDidFinishLoadingStyle={() => {
+          loadedStyle.current = colors.mapStyle;
           setStyleLoaded(true);
-          setMapLoadFailed(false);
+          setMapFailures(0);
         }}
         onDidFinishRenderingMapFully={() => setMapDrawn(true)}
         onDidFailLoadingMap={() => {
-          setMapLoadFailed(true);
+          // An old saved style is shown first; without a connection its update then fails.
+          if (loadedStyle.current === colors.mapStyle) return;
+          setMapFailures((failures) => failures + 1);
           if (__DEV__) console.warn('[Map] Map loading error');
         }}
         onRegionWillChange={(e) => {
@@ -576,7 +595,7 @@ export function MapScreen() {
           </Text>
           <Text style={styles.stateText}>
             {mapLoadFailed
-              ? 'Check your connection and try again. Saved amenities are also available in list view.'
+              ? 'Check your connection and try again.' + (hasCachedData ? ' Saved amenities are also available in list view.' : '')
               : !isOnline
               ? 'Connect once to download Berlin amenity data, then you can keep browsing cached results when offline.'
               : 'The amenity feed could not be loaded right now. You can try again in a moment.'}
@@ -586,10 +605,8 @@ export function MapScreen() {
               style={[styles.stateButton, styles.stateButtonPrimary]}
               onPress={() => {
                 if (mapLoadFailed) {
-                  setStyleLoaded(false);
-                  setMapDrawn(false);
-                  setMapLoadFailed(false);
-                  setMapAttempt((attempt) => attempt + 1);
+                  setMapFailures(0);
+                  remountMap();
                 }
                 refresh().catch(() => {});
               }}

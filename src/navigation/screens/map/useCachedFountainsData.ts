@@ -11,6 +11,9 @@ const CACHE_MAX_AGE = 24 * 60 * 60 * 1000; // 24h
 // Switching categories must not download the others again (up to 8 MB).
 const REFETCH_AFTER = 10 * 60 * 1000;
 const RETRY_AFTER = 15 * 1000;
+const RETRY_AFTER_MAX = 60 * 1000;
+// The playgrounds (1.1 MB) need this on a slow mobile connection.
+const RETRY_TIMEOUT = 2 * 60 * 1000;
 
 type CacheData = {
   data: FeatureProps[];
@@ -92,12 +95,12 @@ export function useCachedFountainsData(): UseCachedDataReturn {
   }, []);
 
   // Share promises between refreshes and category changes so no result is lost.
-  const fetchCategory = useCallback((key: CategoryKey): Promise<void> => {
+  const fetchCategory = useCallback((key: CategoryKey, timeoutMs?: number): Promise<void> => {
     const pending = requests.current.get(key);
     if (pending) return pending;
     const request = (async () => {
       const cat = CATEGORIES[key];
-      const geo = (await fetchJson(cat.wfsUrl)) as { type?: string; features?: unknown } | null;
+      const geo = (await fetchJson(cat.wfsUrl, timeoutMs)) as { type?: string; features?: unknown } | null;
       if (geo?.type !== 'FeatureCollection' || !Array.isArray(geo.features)) {
         throw new Error('Invalid amenity response');
       }
@@ -113,10 +116,10 @@ export function useCachedFountainsData(): UseCachedDataReturn {
   }, []);
 
   /** Returns the error to show, or null. */
-  const fetchActive = useCallback(async (force: boolean): Promise<string | null> => {
+  const fetchActive = useCallback(async (force: boolean, timeoutMs?: number): Promise<string | null> => {
     const keys = Array.from(activeCategories).filter((key) =>
       force || Date.now() - (downloaded.current.get(key) ?? 0) > REFETCH_AFTER);
-    const results = await Promise.allSettled(keys.map(fetchCategory));
+    const results = await Promise.allSettled(keys.map((key) => fetchCategory(key, timeoutMs)));
     const failed = keys.filter((_, index) => results[index].status === 'rejected');
     return failed.length ? 'Could not load: ' + failed.map((key) => CATEGORIES[key].label).join(', ') + '.' : null;
   }, [activeCategories, fetchCategory]);
@@ -163,10 +166,15 @@ export function useCachedFountainsData(): UseCachedDataReturn {
   useEffect(() => {
     if (!error) return;
     let current = true;
-    const timer = setInterval(() => {
-      fetchActive(false).then((failure) => { if (current) setError(failure); });
-    }, RETRY_AFTER);
-    return () => { current = false; clearInterval(timer); };
+    let wait = RETRY_AFTER;
+    let timer = setTimeout(async function retry() {
+      const failure = await fetchActive(false, RETRY_TIMEOUT);
+      if (!current) return;
+      setError(failure);
+      wait = Math.min(wait * 2, RETRY_AFTER_MAX);
+      timer = setTimeout(retry, wait);
+    }, wait);
+    return () => { current = false; clearTimeout(timer); };
   }, [error, fetchActive]);
 
   return { features, loading, error, cacheAge, isStale, hasCachedData, activeCategories, toggleCategory, setCategories, refresh };
