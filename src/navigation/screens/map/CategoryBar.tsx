@@ -14,7 +14,7 @@ type CategoryBarProps = {
 };
 
 export function CategoryBar({ activeCategories, onToggle, onOpenFilters }: CategoryBarProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   return (
     <ScrollView
       horizontal
@@ -29,9 +29,9 @@ export function CategoryBar({ activeCategories, onToggle, onOpenFilters }: Categ
         style={[styles.filtersChip, { backgroundColor: '#0f172a' }, shadow('chip', '#0f172a')]}
       >
         <Feather name="sliders" size={14} color="#ffffff" />
-        <Text maxFontSizeMultiplier={2} style={styles.filtersLabel}>Filters</Text>
+        <Text style={styles.filtersLabel} maxFontSizeMultiplier={1.3}>Filters</Text>
         <View style={styles.filtersBadge}>
-          <Text maxFontSizeMultiplier={2} style={styles.filtersBadgeText}>{activeCategories.size}</Text>
+          <Text style={styles.filtersBadgeText} maxFontSizeMultiplier={1.3}>{activeCategories.size}</Text>
         </View>
       </Pressable>
 
@@ -51,9 +51,9 @@ export function CategoryBar({ activeCategories, onToggle, onOpenFilters }: Categ
               active && { backgroundColor: cat.color, borderColor: cat.color },
             ]}
           >
-            <CategoryIcon categoryKey={cat.key} size={14} color={active ? '#ffffff' : cat.color} />
+            <CategoryIcon categoryKey={cat.key} size={14} color={active ? '#ffffff' : isDark ? colors.ink2 : cat.color} />
             <Text
-              maxFontSizeMultiplier={2}
+              maxFontSizeMultiplier={1.3}
               style={[
                 styles.chipLabel,
                 { color: colors.ink2 },
@@ -82,8 +82,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    minHeight: 38,
-    paddingVertical: 6,
+    height: 38,
     paddingHorizontal: 14,
     borderRadius: 19,
   },
@@ -109,8 +108,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    minHeight: 38,
-    paddingVertical: 6,
+    height: 38,
     paddingHorizontal: 13,
     borderRadius: 19,
     borderWidth: StyleSheet.hairlineWidth,

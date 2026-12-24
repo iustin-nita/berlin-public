@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../hooks/useTheme';
 
@@ -9,8 +10,9 @@ type StatusBannerProps = {
   isStale: boolean;
   isOutOfBounds: boolean;
   error?: string | null;
-  top: number;
   onRefresh?: () => void;
+  /** Lay out in the surrounding list instead of floating over the map. */
+  inline?: boolean;
 };
 
 function formatCacheAge(ageMs: number | null): string {
@@ -26,8 +28,9 @@ function formatCacheAge(ageMs: number | null): string {
   return 'just now';
 }
 
-export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error, top, onRefresh }: StatusBannerProps) {
+export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error, onRefresh, inline }: StatusBannerProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const showOffline = !isOnline;
   const showStale = isOnline && isStale;
   const showOutOfBounds = isOutOfBounds;
@@ -71,7 +74,7 @@ export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error
   }
 
   return (
-    <View style={[styles.banner, { backgroundColor: bgColor, top }]}>
+    <View style={[styles.banner, !inline && [styles.floating, { top: insets.top + 162 }], { backgroundColor: bgColor }]}>
       <View style={styles.content}>
         {icon}
         <View style={styles.textContainer}>
@@ -81,6 +84,7 @@ export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error
         {canRefresh && onRefresh ? (
           <Pressable
             style={styles.refreshButton}
+            hitSlop={10}
             onPress={onRefresh}
             accessibilityRole="button"
             accessibilityLabel="Refresh data"
@@ -95,15 +99,17 @@ export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error
 
 const styles = StyleSheet.create({
   banner: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
     borderRadius: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 4,
+  },
+  floating: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
     zIndex: 100,
   },
   content: {

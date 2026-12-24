@@ -1,0 +1,96 @@
+# Reviewer in Cupertino: skips onboarding, allows location, rotates an iPad.
+appId: com.blobstudio.berlinpublic
+---
+- setLocation:
+    latitude: 37.3349
+    longitude: -122.0090
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Welcome to Berlin Public
+    timeout: 60000
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+- takeScreenshot: allow-01-onboarding
+- tapOn: Next
+- assertVisible: Everything You Need
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible: Everything You Need
+- takeScreenshot: allow-02-onboarding-rotated-back
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Allow While Using App
+    timeout: 60000
+- tapOn: Allow While Using App
+- extendedWaitUntil:
+    visible: Open settings
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: Loading map
+    timeout: 60000
+# The hint appears once the map is drawn, and closes by itself. A tap on it could hit the map behind it.
+- extendedWaitUntil:
+    visible: Dismiss hint
+    timeout: 10000
+    optional: true
+- extendedWaitUntil:
+    notVisible: Dismiss hint
+    timeout: 30000
+- takeScreenshot: allow-03-map
+- tapOn: Recenter map to my location
+- extendedWaitUntil:
+    visible: You are outside Berlin
+    timeout: 20000
+- takeScreenshot: allow-04-recenter-outside
+- tapOn: Open filters
+- assertVisible: Show on map
+- tapOn: Select all
+- takeScreenshot: allow-05-filters
+- tapOn: Show 9 categories
+- tapOn: Search address in Berlin
+- inputText: Alexanderplatz
+- pressKey: Enter
+- waitForAnimationToEnd
+- assertNotVisible: Search unavailable
+- takeScreenshot: allow-06-search
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+- takeScreenshot: allow-07-map
+- tapOn: Switch to list view
+- takeScreenshot: allow-07b-after-list-tap
+- extendedWaitUntil:
+    visible: "View .* on map"
+    timeout: 60000
+- takeScreenshot: allow-08-list
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: PORTRAIT
+- openLink: berlinpublic://does-not-exist
+- runFlow:
+    when:
+      visible: "Open in .*"
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    # The simulator needs up to 25 seconds to hand the link to the app.
+    visible: This page does not exist.
+    timeout: 90000
+- takeScreenshot: allow-09-unknown-link

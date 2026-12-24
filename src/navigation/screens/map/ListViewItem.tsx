@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { FeatureProps } from '../../../types/api';
 import { CategoryIcon } from '../../../components/CategoryIcon';
 import { getCategoryByKey } from '../../../constants/categories';
-import { haversineDistance, formatDistance, walkingEta } from './utils';
+import { getWalkingInfo } from './utils';
 import { useTheme } from '../../../hooks/useTheme';
 
 type ListViewItemProps = {
@@ -18,9 +18,8 @@ export function ListViewItem({ item, userLocation, onPress }: ListViewItemProps)
   const largeText = useWindowDimensions().fontScale >= 1.5;
   const cat = getCategoryByKey(item.type ?? 'drinking');
   const distanceText = React.useMemo(() => {
-    if (!userLocation) return null;
-    const meters = haversineDistance(userLocation, item.coordinates);
-    return `${formatDistance(meters)} · ${walkingEta(meters)} min`;
+    const info = getWalkingInfo(userLocation, item.coordinates);
+    return info ? `${info.distanceText} · ${info.etaMinutes} min` : null;
   }, [userLocation, item.coordinates]);
 
   return (
@@ -42,8 +41,8 @@ export function ListViewItem({ item, userLocation, onPress }: ListViewItemProps)
       </View>
       {distanceText ? (
         <View style={styles.distanceCol}>
-          <Feather name="navigation" size={12} color="#1a56db" />
-          <Text style={styles.distanceText}>{distanceText}</Text>
+          <Feather name="navigation" size={12} color={colors.accent} />
+          <Text style={[styles.distanceText, { color: colors.accent }]}>{distanceText}</Text>
         </View>
       ) : null}
     </Pressable>

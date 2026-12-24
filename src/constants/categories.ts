@@ -154,7 +154,7 @@ export const CATEGORIES: Record<CategoryKey, CategoryDef> = {
     markerImageKey: 'bathing',
     markerIcon: require('../../assets/marker_bathing.png'),
     markerIconSize: 0.22,
-    voteLabels: { positive: 'Safe to swim', negative: 'Avoid' },
+    voteLabels: { positive: 'Open', negative: 'Closed' },
     enabled: true,
   },
   coolSpace: {

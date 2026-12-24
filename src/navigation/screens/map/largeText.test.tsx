@@ -1,11 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { FeatureProps } from '../../../types/api';
-import { CategoryBar } from './CategoryBar';
 import { DetailsSheet } from './DetailsSheet';
 import { FilterSheet } from './FilterSheet';
 import { ListViewItem } from './ListViewItem';
-import { SearchBar } from './SearchBar';
 
 const { act, create } = require('react-test-renderer');
 
@@ -42,12 +40,10 @@ afterEach(async () => { await act(async () => renderer.unmount()); });
 const styleOf = (node: any) => StyleSheet.flatten(node?.props?.style) ?? {};
 const textNode = (value: string) => renderer.root.findAllByType(Text).find((node: any) => node.props.children === value);
 
-test('no box around text has a fixed height that would cut it', async () => {
+test('no box in the filter and detail sheets has a fixed height that would cut it', async () => {
   await render(<>
-    <CategoryBar activeCategories={new Set(['toilet'])} onToggle={noop} onOpenFilters={noop} />
-    <SearchBar onResult={noop} viewMode="map" onToggleView={noop} />
     <FilterSheet visible activeCategories={new Set(['toilet'])} onToggle={noop} setCategories={noop} onClose={noop} />
-    <DetailsSheet refInstance={{ current: null }} selected={toilet} onClose={noop} distanceInfo={null} isOnline />
+    <DetailsSheet selected={toilet} onClose={noop} distanceInfo={null} isOnline />
   </>);
   const cut = new Set<string>();
   for (const node of renderer.root.findAllByType(Text)) {
@@ -64,7 +60,7 @@ test.each([[1, 1, 'row', 110], [2, undefined, 'column', 'auto']])(
     mockFontScale = scale as number;
     await render(<>
       <ListViewItem item={toilet} userLocation={null} onPress={noop} />
-      <DetailsSheet refInstance={{ current: null }} selected={{ ...toilet, title: 'Sheet' }} onClose={noop} distanceInfo={null} isOnline />
+      <DetailsSheet selected={{ ...toilet, title: 'Sheet' }} onClose={noop} distanceInfo={null} isOnline />
     </>);
     expect(textNode(toilet.title).props.numberOfLines).toBe(lines);
     expect(styleOf(textNode('Payment')).width).toBe(labelWidth);

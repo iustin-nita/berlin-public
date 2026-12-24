@@ -62,7 +62,6 @@ export function SearchBar({ onResult, viewMode, onToggleView }: SearchBarProps) 
     <View style={[styles.bar, { backgroundColor: colors.searchBar, borderColor: colors.hairline }, shadow('floating')]}>
       <Feather name="search" size={18} color={colors.muted} style={styles.searchIcon} />
       <TextInput
-        maxFontSizeMultiplier={2}
         style={[styles.input, { color: colors.ink }]}
         placeholder="Search address or place…"
         placeholderTextColor={colors.faint}
@@ -73,6 +72,7 @@ export function SearchBar({ onResult, viewMode, onToggleView }: SearchBarProps) 
         autoCorrect={false}
         autoCapitalize="words"
         accessibilityLabel="Search address in Berlin"
+        maxFontSizeMultiplier={1.3}
       />
       {searching ? <ActivityIndicator size="small" accessibilityLabel="Searching" /> : null}
       {query.length > 0 ? (
@@ -84,6 +84,7 @@ export function SearchBar({ onResult, viewMode, onToggleView }: SearchBarProps) 
         onPress={() => { lightImpact(); onToggleView(); }}
         accessibilityRole="button"
         accessibilityLabel={viewMode === 'map' ? 'Switch to list view' : 'Switch to map view'}
+        hitSlop={6}
         style={[styles.toggle, { backgroundColor: colors.surface3 }]}
       >
         <Feather name={viewMode === 'map' ? 'list' : 'map'} size={17} color={colors.ink2} />
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 14,
     paddingRight: 7,
-    minHeight: 50,
+    height: 50,
   },
   searchIcon: {
     marginRight: 10,
