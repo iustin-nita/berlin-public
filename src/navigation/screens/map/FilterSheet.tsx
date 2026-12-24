@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import {
   BottomSheetBackdrop,
   BottomSheetScrollView,
@@ -24,6 +24,7 @@ const SNAP_POINTS = ['75%'];
 
 export function FilterSheet({ visible, activeCategories, onToggle, setCategories, onClose }: FilterSheetProps) {
   const { colors, isDark } = useTheme();
+  const largeText = useWindowDimensions().fontScale >= 1.5;
   const allSelected = activeCategories.size === CATEGORY_LIST.length;
 
   const renderBackdrop = React.useCallback(
@@ -66,13 +67,14 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
                 onPress={() => { lightImpact(); onToggle(cat.key); }}
                 style={[
                   styles.card,
+                  largeText && styles.cardLargeText,
                   { backgroundColor: active ? cat.pillBg : colors.surface2, borderColor: active ? cat.color : 'transparent' },
                 ]}
               >
                 <View style={[styles.iconBox, { backgroundColor: active ? cat.color : colors.surface, borderColor: active ? cat.color : colors.hairline }]}>
                   <CategoryIcon categoryKey={cat.key} size={19} color={active ? '#ffffff' : isDark ? colors.ink2 : cat.color} />
                 </View>
-                <Text style={[styles.cardLabel, { color: active ? '#0f172a' : colors.ink }]} numberOfLines={1}>{cat.label}</Text>
+                <Text style={[styles.cardLabel, { color: active ? '#0f172a' : colors.ink }]}>{cat.label}</Text>
               </Pressable>
             );
           })}
@@ -107,14 +109,17 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '48.5%',
-    height: 66,
+    minHeight: 66,
     borderRadius: 15,
+    paddingVertical: 8,
     paddingHorizontal: 13,
     borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
   },
+  // Two columns would cut the names.
+  cardLargeText: { width: '100%' },
   iconBox: {
     width: 38,
     height: 38,
@@ -125,7 +130,8 @@ const styles = StyleSheet.create({
   },
   cardLabel: { fontSize: 14, fontWeight: '700', letterSpacing: -0.2, flexShrink: 1 },
   cta: {
-    height: 54,
+    minHeight: 54,
+    paddingVertical: 8,
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',

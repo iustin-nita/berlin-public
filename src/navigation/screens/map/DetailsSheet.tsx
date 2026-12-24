@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, Pressable, Share, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { Linking, Pressable, Share, StyleSheet, Text, View, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { toast } from 'sonner-native';
 import * as Clipboard from 'expo-clipboard';
@@ -464,9 +464,10 @@ export function DetailsSheet({ selected, onClose, distanceInfo, isOnline, onNavi
 function LinkRow({ label, text, onPress }: { label: string; text: string; onPress: () => void }) {
   const { colors } = useTheme();
   const styles = useDetailStyles();
+  const largeText = useWindowDimensions().fontScale >= 1.5;
   return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
+    <View style={[styles.detailRow, largeText && baseStyles.detailRowLargeText]}>
+      <Text style={[styles.detailLabel, largeText && baseStyles.detailLabelLargeText]}>{label}</Text>
       <View style={styles.detailValueContainer}>
         <Pressable onPress={onPress} accessibilityRole="link" hitSlop={8} style={styles.linkRow}>
           <Text style={[styles.detailValue, styles.link]}>{text}</Text>
@@ -480,9 +481,10 @@ function LinkRow({ label, text, onPress }: { label: string; text: string; onPres
 /** Simple detail row helper */
 function DetailRow({ label, value }: { label: string; value: string }) {
   const styles = useDetailStyles();
+  const largeText = useWindowDimensions().fontScale >= 1.5;
   return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
+    <View style={[styles.detailRow, largeText && baseStyles.detailRowLargeText]}>
+      <Text style={[styles.detailLabel, largeText && baseStyles.detailLabelLargeText]}>{label}</Text>
       <View style={styles.detailValueContainer}>
         <Text style={styles.detailValue}>{value}</Text>
       </View>
@@ -532,6 +534,9 @@ const baseStyles = StyleSheet.create({
   },
   detailRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 11, gap: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EDF1F5' },
   detailLabel: { width: 110, color: '#64748B', fontWeight: '600', fontSize: 13 },
+  // With large text the label goes above the value; 110 points would split words.
+  detailRowLargeText: { flexDirection: 'column', gap: 4 },
+  detailLabelLargeText: { width: 'auto' },
   detailValueContainer: { flex: 1, alignItems: 'flex-start', gap: 4 },
   detailValue: { color: '#0F172A', fontSize: 13.5, lineHeight: 19 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -562,7 +567,7 @@ const baseStyles = StyleSheet.create({
   voteCountSelected: { color: '#ffffff', backgroundColor: 'rgba(255,255,255,0.25)' },
   actionsRow: { flexDirection: 'row', gap: 9, marginTop: 15 },
   actionButton: {
-    flex: 1.5, height: 52, borderRadius: 15,
+    flex: 1.5, minHeight: 52, paddingVertical: 6, borderRadius: 15,
     alignItems: 'center', justifyContent: 'center',
   },
   primaryAction: { backgroundColor: palette.blue },
