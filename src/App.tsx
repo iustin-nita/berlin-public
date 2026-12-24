@@ -11,6 +11,7 @@ import { Navigation } from './navigation';
 import { FavoritesProvider } from './favorites/FavoritesContext';
 import { PreferencesProvider } from './preferences/PreferencesContext';
 import { MapNavigationProvider } from './navigation/MapNavigationContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import {
@@ -18,13 +19,9 @@ import {
   Montserrat_700Bold,
 } from '@expo-google-fonts/montserrat';
 
-Asset.loadAsync([
-  ...NavigationAssets,
-  require('./assets/newspaper.png'),
-  require('./assets/bell.png'),
-]);
-
-SplashScreen.preventAutoHideAsync();
+// Startup must survive a failure in either call; neither is required to run.
+Asset.loadAsync([...NavigationAssets]).catch(() => {});
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Silence noisy warnings from third-party modules in dev as early as possible
 LogBox.ignoreLogs([
@@ -90,7 +87,7 @@ export function App() {
   // Hide splash screen when both navigation and onboarding check are ready
   React.useEffect(() => {
     if (onboardingChecked && navReady && (fontsLoaded || fontError)) {
-      SplashScreen.hideAsync();
+      SplashScreen.hideAsync().catch(() => {});
     }
   }, [onboardingChecked, navReady, fontsLoaded, fontError]);
 
@@ -101,6 +98,7 @@ export function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
+        <ErrorBoundary>
         <FavoritesProvider>
           <PreferencesProvider>
           <MapNavigationProvider>
@@ -112,6 +110,8 @@ export function App() {
                 prefixes: [
                   'berlinpublic://',
                 ],
+                // Keep the map underneath, so a linked screen can always be closed.
+                config: { initialRouteName: 'HomeTabs' },
               }}
               onReady={() => setNavReady(true)}
             />
@@ -119,6 +119,7 @@ export function App() {
           </MapNavigationProvider>
           </PreferencesProvider>
         </FavoritesProvider>
+        </ErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

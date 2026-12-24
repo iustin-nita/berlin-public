@@ -38,6 +38,7 @@ export function MapHint({ onDismiss }: MapHintProps) {
 
   return (
     <Animated.View
+      pointerEvents="box-none"
       style={[
         styles.container,
         {
