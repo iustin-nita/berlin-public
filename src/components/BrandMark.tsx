@@ -51,6 +51,7 @@ export function BrandMark({
         ]}
       />
       <Text
+        maxFontSizeMultiplier={1.3}
         style={[
           styles.text,
           isColumn ? { marginTop: spacing } : { marginLeft: spacing },

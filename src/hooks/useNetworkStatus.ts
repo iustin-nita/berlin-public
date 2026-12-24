@@ -1,31 +1,17 @@
 import { useEffect, useState } from 'react';
-import NetInfo from '@react-native-community/netinfo';
+import NetInfo, { NetInfoState, NetInfoStateType } from '@react-native-community/netinfo';
 
-/**
- * Hook for detecting network connectivity status
- * Returns true when online, false when offline
- *
- */
+// NetInfo's own check asks a Google server every minute. It reveals the user's address to a service
+// the app does not need, and reports "offline" on every network that blocks that server.
+NetInfo.configure({ reachabilityShouldRun: () => false });
+
+/** False only when the device has no network at all. A failed download reports its own error. */
 export function useNetworkStatus(): boolean {
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
-    let mounted = true;
-
-    NetInfo.fetch().then((state) => {
-      if (!mounted) return;
-      setIsOnline(Boolean(state.isConnected && state.isInternetReachable !== false));
-    });
-
-    const unsubscribe = NetInfo.addEventListener((state) => {
-      if (!mounted) return;
-      setIsOnline(Boolean(state.isConnected && state.isInternetReachable !== false));
-    });
-
-    return () => {
-      mounted = false;
-      unsubscribe();
-    };
+    const update = (state: NetInfoState) => setIsOnline(state.type !== NetInfoStateType.none);
+    return NetInfo.addEventListener(update);
   }, []);
 
   return isOnline;

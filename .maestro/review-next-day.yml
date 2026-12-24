@@ -1,0 +1,24 @@
+# Second start with an old saved map and without a connection: the saved map and places must stay usable.
+appId: com.blobstudio.berlinpublic
+---
+- launchApp
+# The banner appears once the update of the places has failed.
+- extendedWaitUntil:
+    visible: Refresh data
+    timeout: 90000
+- extendedWaitUntil:
+    notVisible: Loading map
+    timeout: 60000
+- takeScreenshot: next-day-01-map
+- assertNotVisible: Map failed to load
+- tapOn: Switch to list view
+- extendedWaitUntil:
+    visible: "View .* on map"
+    timeout: 60000
+- tapOn:
+    text: "View .* on map"
+    index: 0
+- extendedWaitUntil:
+    visible: Community Status
+    timeout: 15000
+- takeScreenshot: next-day-02-details

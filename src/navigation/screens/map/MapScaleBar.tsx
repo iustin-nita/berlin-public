@@ -1,8 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-// MapLibre zoom levels are defined on 512 px tiles, so zoom 0 is half the
-// 156543 m/px used by 256 px web-map tiles.
+// At zoom 0, for MapLibre's 512 px world.
 const METERS_PER_PIXEL_AT_EQUATOR = 78271.51696;
 const CONTAINER_PADDING = 10;
 const DEFAULT_TARGET_WIDTH = 120;

@@ -1,21 +1,24 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { palette, shadow } from '../../../constants/tokens';
 
 type RecenterButtonProps = {
   onPress: () => void;
+  /** Waiting for the first position. */
+  busy?: boolean;
 };
 
-export function RecenterButton({ onPress }: RecenterButtonProps) {
+export function RecenterButton({ onPress, busy = false }: RecenterButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Recenter map to my location"
+      accessibilityState={{ busy }}
       onPress={onPress}
       style={[styles.recenterButton, shadow('fab', palette.blue)]}
     >
-      <Feather name="navigation" size={22} color="#ffffff" />
+      {busy ? <ActivityIndicator color="#ffffff" /> : <Feather name="navigation" size={22} color="#ffffff" />}
     </Pressable>
   );
 }
