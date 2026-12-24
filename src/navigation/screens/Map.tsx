@@ -93,14 +93,14 @@ export function MapScreen() {
   } = useCachedFountainsData();
   const isOnline = useNetworkStatus();
 
-  const showLoadFailure = !loading && (mapLoadFailed || (error && !hasCachedData && features.length === 0));
-
   // Compute distance and simple walking ETA from user location to selected feature
   const distanceInfo = React.useMemo(() => {
     if (!userLocation || !selected) return null;
     const meters = haversineDistance(userLocation, selected.coordinates);
     return { distanceText: formatDistance(meters), etaMinutes: walkingEta(meters) };
   }, [userLocation, selected]);
+
+  const showLoadFailure = !loading && (mapLoadFailed || (error && !hasCachedData && features.length === 0));
 
   React.useEffect(() => {
     let isMounted = true;
