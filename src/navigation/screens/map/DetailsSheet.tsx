@@ -5,6 +5,7 @@ import { toast } from 'sonner-native';
 import * as Clipboard from 'expo-clipboard';
 import { FeatureProps } from '../../../types/api';
 import { toUrl } from './parseAmenities';
+import { hoursInEnglish, valueInEnglish } from './cityEnglish';
 import { getSanitizedInfo, isTwentyFourSeven } from './utils';
 import { useFavorites } from '../../../favorites/FavoritesContext';
 import { useCommunityStatus } from '../../../community/useCommunityStatus';
@@ -189,10 +190,10 @@ export function DetailsSheet({ selected, onClose, distanceInfo, isOnline, onNavi
             {selected.type === 'drinking' && selected.drinking ? (
               <View style={styles.detailsCard}>
                 {selected.drinking.restrictions ? (
-                  <DetailRow label="Notice" value={selected.drinking.restrictions} />
+                  <DetailRow label="Notice" value={valueInEnglish(selected.drinking.restrictions)} />
                 ) : null}
                 {selected.drinking.fountainType ? (
-                  <DetailRow label="Type" value={selected.drinking.fountainType} />
+                  <DetailRow label="Type" value={valueInEnglish(selected.drinking.fountainType)} />
                 ) : null}
                 {selected.drinking.yearBuilt != null ? (
                   <DetailRow label="Year built" value={String(selected.drinking.yearBuilt)} />
@@ -201,7 +202,7 @@ export function DetailsSheet({ selected, onClose, distanceInfo, isOnline, onNavi
                   const infoClean = getSanitizedInfo(selected.drinking!.info, selected.drinking!.infoUrl || undefined);
                   const seasonMatch = infoClean.match(/^\s*Betriebszeit\s*:\s*(.+)$/i);
                   const seasonText = seasonMatch ? seasonMatch[1].trim() : '';
-                  if (seasonText) return <DetailRow label="Operating season" value={seasonText} />;
+                  if (seasonText) return <DetailRow label="Operating season" value={hoursInEnglish(seasonText)} />;
                   if (infoClean) return <DetailRow label="Info" value={infoClean} />;
                   return null;
                 })()}
@@ -214,11 +215,11 @@ export function DetailsSheet({ selected, onClose, distanceInfo, isOnline, onNavi
             {/* Toilet details */}
             {selected.type === 'toilet' && selected.toilet ? (
               <View style={styles.detailsCard}>
-                {selected.toilet.hours ? <DetailRow label="Hours" value={selected.toilet.hours} /> : null}
+                {selected.toilet.hours ? <DetailRow label="Hours" value={hoursInEnglish(selected.toilet.hours)} /> : null}
                 {selected.toilet.fee != null ? (
                   <DetailRow label="Fee" value={selected.toilet.fee === 0 ? 'Free' : `${selected.toilet.fee} €`} />
                 ) : null}
-                {selected.toilet.payment ? <DetailRow label="Payment" value={selected.toilet.payment} /> : null}
+                {selected.toilet.payment ? <DetailRow label="Payment" value={valueInEnglish(selected.toilet.payment)} /> : null}
                 <DetailRow
                   label="Accessibility"
                   value={
@@ -232,7 +233,7 @@ export function DetailsSheet({ selected, onClose, distanceInfo, isOnline, onNavi
                 {selected.toilet.hasChangingTable != null ? (
                   <DetailRow label="Baby-changing table" value={selected.toilet.hasChangingTable ? 'Yes' : 'No'} />
                 ) : null}
-                {selected.toilet.operator ? <DetailRow label="Operator" value={selected.toilet.operator} /> : null}
+                {selected.toilet.operator ? <DetailRow label="Operator" value={valueInEnglish(selected.toilet.operator)} /> : null}
               </View>
             ) : null}
 
