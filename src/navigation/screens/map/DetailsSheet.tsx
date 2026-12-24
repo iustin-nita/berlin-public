@@ -262,7 +262,7 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
                 {selected.coolSpace.spaceType ? <DetailRow label="Type" value={selected.coolSpace.spaceType} /> : null}
                 {selected.coolSpace.hours ? <DetailRow label="Hours" value={selected.coolSpace.hours} /> : null}
                 {selected.coolSpace.wheelchairAccessible != null ? (
-                  <DetailRow label="Accessible" value={selected.coolSpace.wheelchairAccessible ? 'Yes' : 'No'} />
+                  <DetailRow label="Accessible" value={selected.coolSpace.wheelchairLimited ? 'Limited' : selected.coolSpace.wheelchairAccessible ? 'Yes' : 'No'} />
                 ) : null}
                 {selected.coolSpace.district ? <DetailRow label="District" value={selected.coolSpace.district} /> : null}
               </View>
