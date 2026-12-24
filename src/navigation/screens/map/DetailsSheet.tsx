@@ -90,6 +90,9 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
       }
     }
     if (selected.type === 'drinking' && selected.drinking) {
+      if (/au(ß|ss)er betrieb/i.test(selected.drinking.restrictions ?? '')) {
+        chips.push({ iconName: 'alert-circle', label: 'Out of service' });
+      }
       const infoClean = getSanitizedInfo(selected.drinking.info, selected.drinking.infoUrl || undefined);
       const seasonMatch = infoClean.match(/^\s*Betriebszeit\s*:\s*(.+)$/i);
       const seasonText = seasonMatch ? seasonMatch[1].trim() : '';
@@ -187,6 +190,9 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
             {/* Drinking fountain details */}
             {selected.type === 'drinking' && selected.drinking ? (
               <View style={styles.detailsCard}>
+                {selected.drinking.restrictions ? (
+                  <DetailRow label="Notice" value={selected.drinking.restrictions} />
+                ) : null}
                 {selected.drinking.fountainType ? (
                   <DetailRow label="Type" value={selected.drinking.fountainType} />
                 ) : null}
