@@ -1,12 +1,13 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import BottomSheet, {
+import {
   BottomSheetBackdrop,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { CategoryKey, CATEGORY_LIST, DEFAULT_ACTIVE_CATEGORIES } from '../../../constants/categories';
 import { CategoryIcon } from '../../../components/CategoryIcon';
+import { Sheet } from '../../../components/Sheet';
 import { lightImpact } from '../../../utils/haptics';
 import { useTheme } from '../../../hooks/useTheme';
 import { palette } from '../../../constants/tokens';
@@ -19,15 +20,11 @@ type FilterSheetProps = {
   onClose: () => void;
 };
 
-export function FilterSheet({ visible, activeCategories, onToggle, setCategories, onClose }: FilterSheetProps) {
-  const { colors } = useTheme();
-  const ref = React.useRef<BottomSheet>(null);
-  const allSelected = activeCategories.size === CATEGORY_LIST.length;
+const SNAP_POINTS = ['75%'];
 
-  React.useEffect(() => {
-    if (visible) ref.current?.expand();
-    else ref.current?.close();
-  }, [visible]);
+export function FilterSheet({ visible, activeCategories, onToggle, setCategories, onClose }: FilterSheetProps) {
+  const { colors, isDark } = useTheme();
+  const allSelected = activeCategories.size === CATEGORY_LIST.length;
 
   const renderBackdrop = React.useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -37,14 +34,11 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
   );
 
   return (
-    <BottomSheet
-      ref={ref}
-      index={-1}
+    <Sheet
+      openKey={visible ? 'filters' : null}
       containerStyle={{ zIndex: 30 }}
-      snapPoints={['75%']}
-      enableDynamicSizing={false}
+      snapPoints={SNAP_POINTS}
       accessible={false}
-      enablePanDownToClose
       backdropComponent={renderBackdrop}
       handleIndicatorStyle={[styles.handle, { backgroundColor: colors.hairline }]}
       backgroundStyle={{ backgroundColor: colors.surface }}
@@ -57,7 +51,7 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
             onPress={() => { lightImpact(); setCategories(allSelected ? [...DEFAULT_ACTIVE_CATEGORIES] : CATEGORY_LIST.map((c) => c.key)); }}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={styles.action}>{allSelected ? 'Reset' : 'Select all'}</Text>
+            <Text style={[styles.action, { color: colors.accent }]}>{allSelected ? 'Reset' : 'Select all'}</Text>
           </Pressable>
         </View>
 
@@ -76,7 +70,7 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
                 ]}
               >
                 <View style={[styles.iconBox, { backgroundColor: active ? cat.color : colors.surface, borderColor: active ? cat.color : colors.hairline }]}>
-                  <CategoryIcon categoryKey={cat.key} size={19} color={active ? '#ffffff' : cat.color} />
+                  <CategoryIcon categoryKey={cat.key} size={19} color={active ? '#ffffff' : isDark ? colors.ink2 : cat.color} />
                 </View>
                 <Text style={[styles.cardLabel, { color: active ? '#0f172a' : colors.ink }]} numberOfLines={1}>{cat.label}</Text>
               </Pressable>
@@ -90,7 +84,7 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
           </Text>
         </Pressable>
       </BottomSheetScrollView>
-    </BottomSheet>
+    </Sheet>
   );
 }
 

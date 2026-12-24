@@ -1,17 +1,17 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fetchWithTimeout } from '../../../constants/datasets';
+import { fetchJson } from '../../../constants/datasets';
 import { useCachedFountainsData } from './useCachedFountainsData';
 
 const { act, create } = require('react-test-renderer');
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
-jest.mock('../../../constants/datasets', () => ({ fetchWithTimeout: jest.fn() }));
+jest.mock('../../../constants/datasets', () => ({ fetchJson: jest.fn() }));
 
 let value: ReturnType<typeof useCachedFountainsData>;
 let renderer: { unmount: () => void };
 function Harness() { value = useCachedFountainsData(); return null; }
-const request = fetchWithTimeout as jest.Mock;
-const response = (id: string) => ({ json: async () => ({ type: 'FeatureCollection', features: [{ id, geometry: { type: 'Point', coordinates: [13.4, 52.5] }, properties: { name: id } }] }) });
+const request = fetchJson as jest.Mock;
+const response = (id: string) => ({ type: 'FeatureCollection', features: [{ id, geometry: { type: 'Point', coordinates: [13.4, 52.5] }, properties: { name: id } }] });
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -50,4 +50,39 @@ test('category changes share pending requests without losing their results', asy
   expect(value.features.map((item) => item.title).sort()).toEqual(['fountain', 'toilet']);
   expect(request.mock.calls.filter(([url]) => url.includes('trinkwasserbrunnen'))).toHaveLength(1);
   expect(value.error).toBeNull();
+});
+
+test('a loaded category shows while another one is still downloading', async () => {
+  let resolveToilets!: (result: unknown) => void;
+  const pending = new Promise((resolve) => { resolveToilets = resolve; });
+  await AsyncStorage.setItem('category:selection:v1', JSON.stringify(['drinking', 'toilet']));
+  request.mockImplementation((url: string) => url.includes('trinkwasserbrunnen') ? Promise.resolve(response('fountain')) : pending);
+  await act(async () => { renderer = create(React.createElement(Harness)); });
+  expect(value.features.map((item) => item.title)).toEqual(['fountain']);
+  expect(value.loading).toBe(true);
+  await act(async () => { resolveToilets(response('toilet')); });
+  expect(value.features).toHaveLength(2);
+  expect(value.loading).toBe(false);
+});
+
+test('failed categories load by themselves once the connection returns', async () => {
+  jest.useFakeTimers();
+  try {
+    await AsyncStorage.setItem('category:selection:v1', JSON.stringify(['drinking', 'toilet']));
+    request.mockImplementation((url: string) => url.includes('trinkwasserbrunnen') ? Promise.resolve(response('fountain')) : Promise.reject(new Error('offline')));
+    await act(async () => { renderer = create(React.createElement(Harness)); });
+    await act(async () => { jest.advanceTimersByTime(15000); });
+    expect(value.error).toContain('Toilets');
+    request.mockImplementation(() => Promise.resolve(response('toilet')));
+    await act(async () => { jest.advanceTimersByTime(29000); });
+    expect(value.error).toContain('Toilets');
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    expect(value.error).toBeNull();
+    expect(value.features).toHaveLength(2);
+    await act(async () => { jest.advanceTimersByTime(60000); });
+    expect(request.mock.calls.filter(([url]) => url.includes('trinkwasserbrunnen'))).toHaveLength(1);
+    expect(request).toHaveBeenCalledTimes(4);
+  } finally {
+    jest.useRealTimers();
+  }
 });

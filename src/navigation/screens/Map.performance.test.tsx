@@ -29,8 +29,8 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   };
 });
 jest.mock('expo-location', () => ({
-  getForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
-  requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
+  getForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { longitude: 13.4, latitude: 52.5 } })),
   getLastKnownPositionAsync: jest.fn(async () => null),
 }));
@@ -51,6 +51,7 @@ jest.mock('./map/useCachedFountainsData', () => {
   };
   return { useCachedFountainsData: () => data };
 });
+jest.mock('sonner-native', () => ({ toast: Object.assign(jest.fn(), { error: jest.fn() }) }));
 jest.mock('@gorhom/bottom-sheet', () => () => null);
 jest.mock('./map/DetailsSheet', () => ({ DetailsSheet: () => null }));
 jest.mock('./map/FilterSheet', () => ({ FilterSheet: () => null }));

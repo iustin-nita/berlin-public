@@ -1,13 +1,10 @@
 const FETCH_TIMEOUT_MS = 30_000;
 
 /**
- * Fetch with timeout using AbortController.
- * Rejects with a descriptive error on timeout.
+ * Fetch JSON with a timeout that also covers reading the body, because some
+ * city feeds are several megabytes. Rejects with a descriptive error.
  */
-export async function fetchWithTimeout(
-  url: string,
-  timeoutMs: number = FETCH_TIMEOUT_MS
-): Promise<Response> {
+export async function fetchJson(url: string, timeoutMs: number = FETCH_TIMEOUT_MS): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -15,9 +12,9 @@ export async function fetchWithTimeout(
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
-    return response;
-  } catch (error: any) {
-    if (error?.name === 'AbortError') {
+    return await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) {
       throw new Error(`Request timed out after ${timeoutMs}ms`);
     }
     throw error;

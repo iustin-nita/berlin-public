@@ -40,14 +40,30 @@ export function walkingEta(meters: number): number {
   return Math.max(1, Math.round(meters / 75));
 }
 
+// Berlin is about 45 km across. Beyond this a walking time is meaningless
+// (for example a user in another country), so no distance is shown.
+const MAX_WALKING_METERS = 50_000;
+
+export type WalkingInfo = { distanceText: string; etaMinutes: number };
+
+export function getWalkingInfo(
+  from: [number, number] | null,
+  to: [number, number]
+): WalkingInfo | null {
+  if (!from) return null;
+  const meters = haversineDistance(from, to);
+  if (!Number.isFinite(meters) || meters > MAX_WALKING_METERS) return null;
+  return { distanceText: formatDistance(meters), etaMinutes: walkingEta(meters) };
+}
+
 // Haversine distance and simple walking ETA line builder
 export function buildDistanceLine(
   userLocation: [number, number] | null,
   selected: FeatureProps | null
 ): string {
   if (!userLocation || !selected) return '';
-  const meters = haversineDistance(userLocation, selected.coordinates);
-  return `${formatDistance(meters)} · ${walkingEta(meters)} min walk`;
+  const info = getWalkingInfo(userLocation, selected.coordinates);
+  return info ? `${info.distanceText} · ${info.etaMinutes} min walk` : '';
 }
 
 // Clean "Info" text by stripping any embedded URL and trailing "Link:" label

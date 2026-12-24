@@ -25,6 +25,8 @@ const lightColors = {
   hairline: '#E7EBF0',
   hairline2: '#EDF1F5',
   blueSoft: '#EFF4FF',
+  // Blue text and small icons; the brand blue is unreadable on dark surfaces.
+  accent: '#1a56db',
   // OpenFreeMap — free, keyless, OSM-based vector tiles (MapLibre-compatible)
   mapStyle: 'https://tiles.openfreemap.org/styles/liberty',
   shadow: '#0f172a',
@@ -55,6 +57,7 @@ const darkColors = {
   hairline: '#334155',
   hairline2: '#293548',
   blueSoft: '#1E2A44',
+  accent: '#60a5fa',
   mapStyle: 'https://tiles.openfreemap.org/styles/dark',
   shadow: '#000000',
 } as const;
