@@ -93,6 +93,8 @@ export function MapScreen() {
   } = useCachedFountainsData();
   const isOnline = useNetworkStatus();
 
+  const showLoadFailure = !loading && (mapLoadFailed || (error && !hasCachedData && features.length === 0));
+
   // Compute distance and simple walking ETA from user location to selected feature
   const distanceInfo = React.useMemo(() => {
     if (!userLocation || !selected) return null;
@@ -416,8 +418,6 @@ export function MapScreen() {
       duration: 800,
     });
   }, []);
-
-  const showLoadFailure = !loading && (mapLoadFailed || (error && !hasCachedData && features.length === 0));
 
   if (!mapboxReady) {
     return (
