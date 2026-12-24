@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FeatureProps } from '../../../types/api';
 import { CategoryIcon } from '../../../components/CategoryIcon';
@@ -15,6 +15,7 @@ type ListViewItemProps = {
 
 export function ListViewItem({ item, userLocation, onPress }: ListViewItemProps) {
   const { colors } = useTheme();
+  const largeText = useWindowDimensions().fontScale >= 1.5;
   const cat = getCategoryByKey(item.type ?? 'drinking');
   const distanceText = React.useMemo(() => {
     if (!userLocation) return null;
@@ -33,7 +34,7 @@ export function ListViewItem({ item, userLocation, onPress }: ListViewItemProps)
         <CategoryIcon categoryKey={item.type ?? 'drinking'} size={18} color={cat?.color} />
       </View>
       <View style={styles.info}>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
+        <Text style={[styles.title, { color: colors.text }]} numberOfLines={largeText ? undefined : 1}>{item.title}</Text>
         {item.description ? (
           <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>{item.description}</Text>
         ) : null}

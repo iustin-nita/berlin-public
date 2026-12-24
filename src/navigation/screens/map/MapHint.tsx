@@ -1,14 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 
 type MapHintProps = {
+  top: number;
   onDismiss: () => void;
 };
 
-export function MapHint({ onDismiss }: MapHintProps) {
-  const insets = useSafeAreaInsets();
+export function MapHint({ top, onDismiss }: MapHintProps) {
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
   const scaleAnim = React.useRef(new Animated.Value(0.8)).current;
 
@@ -41,7 +40,7 @@ export function MapHint({ onDismiss }: MapHintProps) {
       style={[
         styles.container,
         {
-          top: insets.top + 170,
+          top,
           opacity: fadeAnim,
           transform: [{ scale: scaleAnim }],
         },

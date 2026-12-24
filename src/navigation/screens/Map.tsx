@@ -47,9 +47,10 @@ export function MapScreen() {
   const { markerStyle } = usePreferences();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  // Height of the floating top chrome (pill + search + chips) — list content
-  // starts below it so rows aren't hidden behind the overlay.
-  const chromeOffset = insets.top + 162;
+  // Height of the floating top chrome (pill + search + chips), measured because
+  // it grows with the system text size. List, banner and hint start below it.
+  const [chromeHeight, setChromeHeight] = React.useState(insets.top + 154);
+  const chromeOffset = chromeHeight + 8;
   const [viewMode, setViewMode] = React.useState<'map' | 'list'>('map');
   const [filterOpen, setFilterOpen] = React.useState(false);
 
@@ -416,6 +417,8 @@ export function MapScreen() {
     });
   }, []);
 
+  const showLoadFailure = !loading && (mapLoadFailed || (error && !hasCachedData && features.length === 0));
+
   if (!mapboxReady) {
     return (
       <View style={styles.container}>
@@ -527,8 +530,8 @@ export function MapScreen() {
         </View>
       )}
 
-      {!loading && (mapLoadFailed || (error && !hasCachedData && features.length === 0)) ? (
-        <View style={styles.stateOverlay}>
+      {showLoadFailure ? (
+        <View style={[styles.stateOverlay, { top: chromeOffset }]}>
           <Text style={styles.stateTitle}>
             {mapLoadFailed
               ? 'Map failed to load'
@@ -573,7 +576,7 @@ export function MapScreen() {
         </View>
       ) : null}
 
-      {showMapHint && <MapHint onDismiss={handleDismissHint} />}
+      {showMapHint && <MapHint top={chromeOffset + 8} onDismiss={handleDismissHint} />}
 
       <MapTopChrome
         onSettings={() => navigation.navigate('Settings')}
@@ -583,14 +586,16 @@ export function MapScreen() {
         activeCategories={activeCategories}
         onToggleCategory={toggleCategory}
         onOpenFilters={() => setFilterOpen(true)}
+        onHeight={setChromeHeight}
       />
 
-      {!selected && !filterOpen && <StatusBanner
+      {!selected && !filterOpen && !showLoadFailure && <StatusBanner
         isOnline={isOnline}
         cacheAge={cacheAge}
         isStale={isStale}
         isOutOfBounds={isOutOfBounds}
         error={error}
+        top={chromeOffset}
         onRefresh={() => { refresh().catch(() => {}); }}
       />}
 

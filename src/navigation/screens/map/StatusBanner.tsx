@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../../hooks/useTheme';
 
@@ -10,6 +9,7 @@ type StatusBannerProps = {
   isStale: boolean;
   isOutOfBounds: boolean;
   error?: string | null;
+  top: number;
   onRefresh?: () => void;
 };
 
@@ -26,9 +26,8 @@ function formatCacheAge(ageMs: number | null): string {
   return 'just now';
 }
 
-export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error, onRefresh }: StatusBannerProps) {
+export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error, top, onRefresh }: StatusBannerProps) {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const showOffline = !isOnline;
   const showStale = isOnline && isStale;
   const showOutOfBounds = isOutOfBounds;
@@ -72,7 +71,7 @@ export function StatusBanner({ isOnline, cacheAge, isStale, isOutOfBounds, error
   }
 
   return (
-    <View style={[styles.banner, { backgroundColor: bgColor, top: insets.top + 162 }]}>
+    <View style={[styles.banner, { backgroundColor: bgColor, top }]}>
       <View style={styles.content}>
         {icon}
         <View style={styles.textContainer}>

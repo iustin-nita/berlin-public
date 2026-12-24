@@ -17,6 +17,8 @@ type MapTopChromeProps = {
   activeCategories: Set<CategoryKey>;
   onToggleCategory: (key: CategoryKey) => void;
   onOpenFilters: () => void;
+  /** Reports the real height, which grows with the system text size. */
+  onHeight: (height: number) => void;
 };
 
 /**
@@ -31,12 +33,17 @@ export function MapTopChrome({
   activeCategories,
   onToggleCategory,
   onOpenFilters,
+  onHeight,
 }: MapTopChromeProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
 
   return (
-    <View style={[styles.wrap, { paddingTop: insets.top + 4 }]} pointerEvents="box-none">
+    <View
+      style={[styles.wrap, { paddingTop: insets.top + 4 }]}
+      pointerEvents="box-none"
+      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
+    >
       <View style={styles.padded} pointerEvents="box-none">
         <View style={styles.brandRow} pointerEvents="box-none">
           <View style={[styles.brandPill, { backgroundColor: colors.searchBar, borderColor: colors.hairline }, shadow('floating')]}>

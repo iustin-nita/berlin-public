@@ -62,6 +62,7 @@ export function SearchBar({ onResult, viewMode, onToggleView }: SearchBarProps) 
     <View style={[styles.bar, { backgroundColor: colors.searchBar, borderColor: colors.hairline }, shadow('floating')]}>
       <Feather name="search" size={18} color={colors.muted} style={styles.searchIcon} />
       <TextInput
+        maxFontSizeMultiplier={2}
         style={[styles.input, { color: colors.ink }]}
         placeholder="Search address or place…"
         placeholderTextColor={colors.faint}
@@ -99,7 +100,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 14,
     paddingRight: 7,
-    height: 50,
+    minHeight: 50,
   },
   searchIcon: {
     marginRight: 10,

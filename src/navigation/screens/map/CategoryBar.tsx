@@ -29,9 +29,9 @@ export function CategoryBar({ activeCategories, onToggle, onOpenFilters }: Categ
         style={[styles.filtersChip, { backgroundColor: '#0f172a' }, shadow('chip', '#0f172a')]}
       >
         <Feather name="sliders" size={14} color="#ffffff" />
-        <Text style={styles.filtersLabel}>Filters</Text>
+        <Text maxFontSizeMultiplier={2} style={styles.filtersLabel}>Filters</Text>
         <View style={styles.filtersBadge}>
-          <Text style={styles.filtersBadgeText}>{activeCategories.size}</Text>
+          <Text maxFontSizeMultiplier={2} style={styles.filtersBadgeText}>{activeCategories.size}</Text>
         </View>
       </Pressable>
 
@@ -53,6 +53,7 @@ export function CategoryBar({ activeCategories, onToggle, onOpenFilters }: Categ
           >
             <CategoryIcon categoryKey={cat.key} size={14} color={active ? '#ffffff' : cat.color} />
             <Text
+              maxFontSizeMultiplier={2}
               style={[
                 styles.chipLabel,
                 { color: colors.ink2 },
@@ -81,7 +82,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    height: 38,
+    minHeight: 38,
+    paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 19,
   },
@@ -107,7 +109,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    height: 38,
+    minHeight: 38,
+    paddingVertical: 6,
     paddingHorizontal: 13,
     borderRadius: 19,
     borderWidth: StyleSheet.hairlineWidth,
