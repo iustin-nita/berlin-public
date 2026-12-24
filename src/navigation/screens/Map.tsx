@@ -40,8 +40,8 @@ import { lightImpact } from '../../utils/haptics';
 import { haversineDistance, formatDistance, sortByDistance, walkingEta } from './map/utils';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
-const BERLIN_CENTER: [number, number] = [13.405, 52.52];
 const MARKER_HITBOX = { top: 15, right: 15, bottom: 15, left: 15 };
+const BERLIN_CENTER: [number, number] = [13.405, 52.52];
 
 export function MapScreen() {
   const { isDark, colors } = useTheme();
