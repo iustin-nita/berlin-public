@@ -40,6 +40,7 @@ export type FeatureProps = {
   coolSpace?: {
     hours?: string;
     wheelchairAccessible?: boolean | null;
+    wheelchairLimited?: boolean;
     spaceType?: string;
     district?: string;
   };

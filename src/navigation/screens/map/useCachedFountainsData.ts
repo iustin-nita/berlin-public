@@ -147,10 +147,13 @@ function mapCollection(geo: any, cat: CategoryDef): FeatureProps[] {
 
       if (cat.key === 'coolSpace') {
         const accessStr = props?.rollstuhlgerechter_zugang || '';
-        const isAccessible = /rollstuhlgerecht/i.test(accessStr) && !/nicht/i.test(accessStr);
+        // "eingeschränkt rollstuhlgerecht" means limited access, not full access.
+        const isLimited = /eingeschr/i.test(accessStr);
+        const isAccessible = /rollstuhlgerecht/i.test(accessStr) && !/nicht/i.test(accessStr) && !isLimited;
         common.coolSpace = {
           hours: props?.oeffnungszeiten || undefined,
           wheelchairAccessible: accessStr ? isAccessible : null,
+          wheelchairLimited: isLimited,
           spaceType: props?.art || props?.typ || undefined,
           district: props?.bezirk || undefined,
         };
