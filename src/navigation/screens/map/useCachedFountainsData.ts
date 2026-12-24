@@ -69,6 +69,16 @@ function extractPoint(geometry: any): [number, number] | null {
   return null;
 }
 
+// The city fills empty text fields with " " or "-". Treat those as missing, so
+// they do not become blank rows or dead links.
+function cleanProps(raw: Record<string, unknown> | null | undefined): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(raw ?? {}).map(([key, value]) => {
+    if (typeof value !== 'string') return [key, value];
+    const text = value.trim();
+    return [key, text === '' || text === '-' ? null : text];
+  }));
+}
+
 // Parse WFS properties into FeatureProps for a given category
 function mapCollection(geo: any, cat: CategoryDef): FeatureProps[] {
   if (!geo?.features) return [];
@@ -77,7 +87,7 @@ function mapCollection(geo: any, cat: CategoryDef): FeatureProps[] {
       const coords = extractPoint(f?.geometry);
       if (!coords) return null;
 
-      const props: any = f?.properties ?? {};
+      const props: any = cleanProps(f?.properties);
       const name: string =
         props?.standort || props?.name || props?.bezeichnung || props?.bezeichn ||
         props?.badegewaes || props?.kuehle_raeume || props?.namenr ||
