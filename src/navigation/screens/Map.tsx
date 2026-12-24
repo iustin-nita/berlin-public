@@ -10,7 +10,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import React from 'react';
-import { ActivityIndicator, AppState, FlatList, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, FlatList, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { toast } from 'sonner-native';
@@ -100,6 +100,11 @@ export function MapScreen() {
     activeCategories, toggleCategory, setCategories, refresh,
   } = useCachedFountainsData();
   const isOnline = useNetworkStatus();
+
+  // The offline banner is only visual, so say it to screen reader users too.
+  React.useEffect(() => {
+    if (!isOnline) AccessibilityInfo.announceForAccessibility("You're offline");
+  }, [isOnline]);
 
   // A favorite holds the details from the day it was saved; show the current ones once loaded.
   const selectedDetails = React.useMemo(
@@ -505,6 +510,9 @@ export function MapScreen() {
           setCandidates([]);
         }}
         logo={false}
+        // The list covers the map: keep screen readers out of what is behind it.
+        accessibilityElementsHidden={viewMode === 'list'}
+        importantForAccessibility={viewMode === 'list' ? 'no-hide-descendants' : 'auto'}
         // Bottom right is covered by the recenter button, and the
         // OpenStreetMap credit must stay visible.
         attributionPosition={{ bottom: 4, left: 12 }}
@@ -640,7 +648,7 @@ export function MapScreen() {
         onRefresh={() => { refresh().catch(() => {}); }}
       />}
 
-      {candidates.length > 1 ? null : (
+      {viewMode === 'list' || candidates.length > 1 ? null : (
         <MapScaleBar zoomLevel={cameraZoom} latitude={cameraCenter[1]} offsetBottom={32} />
       )}
       {viewMode === 'map' ? (
@@ -654,7 +662,7 @@ export function MapScreen() {
         />
       ) : null}
 
-      <RecenterButton onPress={handleRecenter} busy={locating === 'waiting'} />
+      {viewMode === 'map' ? <RecenterButton onPress={handleRecenter} busy={locating === 'waiting'} /> : null}
 
       <FilterSheet
         visible={filterOpen}

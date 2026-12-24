@@ -75,7 +75,7 @@ appId: com.blobstudio.berlinpublic
 - tapOn: Switch to list view
 - takeScreenshot: allow-07b-after-list-tap
 - extendedWaitUntil:
-    visible: "View .* on map"
+    visible: ".+, (Drinking|Toilets|BBQ|Bike Repair|EV Charging|Playgrounds|Bathing|Cool Spaces|Decorative)(, .+)?"
     timeout: 60000
 - takeScreenshot: allow-08-list
 - runFlow:

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { AccessibilityInfo } from 'react-native';
 
 type MapHintProps = {
   onDismiss: () => void;
@@ -28,12 +29,17 @@ export function MapHint({ onDismiss }: MapHintProps) {
       }),
     ]).start();
 
-    // Auto-dismiss after 5 seconds
-    const timer = setTimeout(() => {
-      onDismiss();
-    }, 5000);
+    // Auto-dismiss after 5 seconds, unless a screen reader still has to read it
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    AccessibilityInfo.isScreenReaderEnabled().catch(() => false).then((enabled) => {
+      if (active && !enabled) timer = setTimeout(onDismiss, 5000);
+    });
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [fadeAnim, scaleAnim, onDismiss]);
 
   return (

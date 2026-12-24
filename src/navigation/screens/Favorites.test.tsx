@@ -27,8 +27,8 @@ jest.mock('../MapNavigationContext', () => ({ useMapNavigation: () => ({ navigat
 
 let tree: any;
 const order = (): string[] => tree.root
-  .findAll((node: any) => typeof node.type === 'string' && /^View .* on map$/.test(node.props.accessibilityLabel ?? ''))
-  .map((node: any) => node.props.accessibilityLabel.split(' ')[1]);
+  .findAll((node: any) => typeof node.type === 'string' && node.props.accessibilityHint === 'Shows this place on the map')
+  .map((node: any) => node.props.accessibilityLabel.split(',')[0]);
 const tapDistance = () => act(async () => {
   tree.root.findAll((node: any) => node.props.accessibilityState && node.props.onPress)
     .find((node: any) => node.findAll((child: any) => child.props.children === 'Distance').length)

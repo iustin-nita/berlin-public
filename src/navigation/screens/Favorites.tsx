@@ -120,7 +120,7 @@ export function Favorites() {
 
   const renderHeader = React.useCallback(() => (
     <View style={styles.header}>
-      <Text style={[styles.headerTitle, { color: colors.ink }]}>Favorites</Text>
+      <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.ink }]}>Favorites</Text>
       <RNText style={[styles.headerCount, { color: colors.muted }]}>
         {favorites.length} saved place{favorites.length === 1 ? '' : 's'}
       </RNText>
@@ -174,7 +174,13 @@ export function Favorites() {
         style={[styles.card, { backgroundColor: colors.card }]}
         onPress={() => handleNavigateToMap(item)}
         accessibilityRole="button"
-        accessibilityLabel={`View ${item.title} on map`}
+        accessibilityLabel={[item.title, typeInfo.label, item.description, item.distanceText].filter(Boolean).join(', ')}
+        accessibilityHint="Shows this place on the map"
+        // A screen reader treats the card as one button, so the star inside is out of reach.
+        accessibilityActions={[{ name: 'remove', label: 'Remove from favorites' }]}
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === 'remove') toggleFavorite(item);
+        }}
       >
         <View style={{ flex: 1, gap: 6 }}>
           <View style={styles.titleRow}>

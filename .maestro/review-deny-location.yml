@@ -59,11 +59,11 @@ appId: com.blobstudio.berlinpublic
 - takeScreenshot: deny-04-map
 - tapOn: Switch to list view
 - extendedWaitUntil:
-    visible: "View .* on map"
+    visible: ".+, (Drinking|Toilets|BBQ|Bike Repair|EV Charging|Playgrounds|Bathing|Cool Spaces|Decorative)(, .+)?"
     timeout: 60000
 - takeScreenshot: deny-05-list
 - tapOn:
-    text: "View .* on map"
+    text: ".+, (Drinking|Toilets|BBQ|Bike Repair|EV Charging|Playgrounds|Bathing|Cool Spaces|Decorative)(, .+)?"
     index: 0
 - extendedWaitUntil:
     visible: Community Status
