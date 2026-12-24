@@ -1,7 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-const METERS_PER_PIXEL_AT_EQUATOR = 156543.03392;
+// MapLibre zoom levels are defined on 512 px tiles, so zoom 0 is half the
+// 156543 m/px used by 256 px web-map tiles.
+const METERS_PER_PIXEL_AT_EQUATOR = 78271.51696;
+const CONTAINER_PADDING = 10;
 const DEFAULT_TARGET_WIDTH = 120;
 const MIN_WIDTH = 48;
 const NICE_STEPS = [1, 2, 5];
@@ -93,7 +96,7 @@ export function MapScaleBar({
       style={[styles.wrapper, { bottom: offsetBottom }]}
       accessibilityHint="Map scale indicator"
     >
-      <View style={[styles.scaleContainer, { width: widthPx }]}>
+      <View style={[styles.scaleContainer, { width: widthPx + 2 * CONTAINER_PADDING }]}>
         <View style={styles.bar}>
           <View style={[styles.barSegment, styles.barDark]} />
           <View style={[styles.barSegment, styles.barLight]} />
@@ -113,7 +116,7 @@ const styles = StyleSheet.create({
     left: 16,
   },
   scaleContainer: {
-    paddingHorizontal: 10,
+    paddingHorizontal: CONTAINER_PADDING,
     paddingVertical: 8,
     backgroundColor: 'rgba(255,255,255,0.92)',
     borderRadius: 10,
