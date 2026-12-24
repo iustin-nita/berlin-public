@@ -10,7 +10,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import React from 'react';
-import { ActivityIndicator, Alert, FlatList, Linking, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Alert, FlatList, Linking, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import BottomSheet from '@gorhom/bottom-sheet';
@@ -91,6 +91,11 @@ export function MapScreen() {
     activeCategories, toggleCategory, setCategories, refresh,
   } = useCachedFountainsData();
   const isOnline = useNetworkStatus();
+
+  // The offline banner is only visual, so say it to screen reader users too.
+  React.useEffect(() => {
+    if (!isOnline) AccessibilityInfo.announceForAccessibility("You're offline");
+  }, [isOnline]);
 
   // Compute distance and simple walking ETA from user location to selected feature
   const distanceInfo = React.useMemo(() => {
@@ -459,6 +464,9 @@ export function MapScreen() {
         }}
         logo={false}
         scaleBar={false}
+        // The list covers the map: keep screen readers out of what is behind it.
+        accessibilityElementsHidden={viewMode === 'list'}
+        importantForAccessibility={viewMode === 'list' ? 'no-hide-descendants' : 'auto'}
       >
         <Camera
           ref={cameraRef}
@@ -594,13 +602,13 @@ export function MapScreen() {
         onRefresh={() => { refresh().catch(() => {}); }}
       />}
 
-      <MapScaleBar
+      {viewMode === 'map' ? <MapScaleBar
         zoomLevel={cameraZoom}
         latitude={cameraCenter[1]}
         offsetBottom={candidates.length > 1 ? 164 : 32}
-      />
+      /> : null}
       <ChoiceBar
-        candidates={candidates}
+        candidates={viewMode === 'map' ? candidates : []}
         onPick={(c) => {
           setSelected(c);
           setCandidates([]);
@@ -612,7 +620,7 @@ export function MapScreen() {
         }}
       />
 
-      <RecenterButton onPress={handleRecenter} />
+      {viewMode === 'map' ? <RecenterButton onPress={handleRecenter} /> : null}
 
       <FilterSheet
         visible={filterOpen}

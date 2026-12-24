@@ -156,7 +156,7 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
                   />
                 </Pressable>
               </View>
-              <Text style={styles.title}>{selected.title || 'Location'}</Text>
+              <Text accessibilityRole="header" style={styles.title}>{selected.title || 'Location'}</Text>
               {selected.description ? (
                 <View style={styles.locationRow}>
                   <Feather name="map-pin" size={14} color="#64748b" />
@@ -361,6 +361,8 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
                     myVote === 'working' && styles.voteSelectedYes,
                   ]}
                   accessibilityRole="button"
+                  accessibilityLabel={voteLabel(voteLabels.positive, workingCount)}
+                  accessibilityState={{ selected: myVote === 'working', disabled: votingDisabled, busy: communityStatus.submitting }}
                   disabled={votingDisabled}
                   onPress={() => {
                     lightImpact();
@@ -400,6 +402,8 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
                     myVote === 'not_working' && styles.voteSelectedNo,
                   ]}
                   accessibilityRole="button"
+                  accessibilityLabel={voteLabel(voteLabels.negative, notWorkingCount)}
+                  accessibilityState={{ selected: myVote === 'not_working', disabled: votingDisabled, busy: communityStatus.submitting }}
                   disabled={votingDisabled}
                   onPress={() => {
                     lightImpact();
@@ -472,6 +476,10 @@ export function DetailsSheet({ refInstance, selected, onClose, distanceInfo, isO
       </BottomSheetScrollView>
     </BottomSheet>
   );
+}
+
+function voteLabel(label: string, count: number): string {
+  return `${label}, ${count} ${count === 1 ? 'report' : 'reports'}`;
 }
 
 /** Simple detail row helper */

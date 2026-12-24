@@ -27,7 +27,8 @@ export function ListViewItem({ item, userLocation, onPress }: ListViewItemProps)
       style={[styles.card, { backgroundColor: colors.card }]}
       onPress={() => onPress(item)}
       accessibilityRole="button"
-      accessibilityLabel={`View ${item.title} on map`}
+      accessibilityLabel={[item.title, cat?.label, item.description, distanceText].filter(Boolean).join(', ')}
+      accessibilityHint="Shows this place on the map"
     >
       <View style={styles.iconBadge}>
         <CategoryIcon categoryKey={item.type ?? 'drinking'} size={18} color={cat?.color} />

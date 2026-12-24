@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FeatureProps } from '../../../types/api';
+import { getCategoryByKey } from '../../../constants/categories';
 
 type ChoiceBarProps = {
   candidates: FeatureProps[];
@@ -14,7 +15,13 @@ export function ChoiceBar({ candidates, onPick }: ChoiceBarProps) {
       <Text style={styles.choiceTitle}>Select a place:</Text>
       <View style={styles.choiceList}>
         {candidates.map((c) => (
-          <Pressable key={c.id} style={styles.choiceItem} onPress={() => onPick(c)}>
+          <Pressable
+            key={c.id}
+            style={styles.choiceItem}
+            onPress={() => onPick(c)}
+            accessibilityRole="button"
+            accessibilityLabel={[c.title, getCategoryByKey(c.type ?? '')?.label].filter(Boolean).join(', ')}
+          >
             <Text numberOfLines={1} style={styles.choiceText}>
               {c.title}
             </Text>

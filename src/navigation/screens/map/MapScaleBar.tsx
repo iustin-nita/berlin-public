@@ -91,7 +91,8 @@ export function MapScaleBar({
     <View
       pointerEvents="none"
       style={[styles.wrapper, { bottom: offsetBottom }]}
-      accessibilityHint="Map scale indicator"
+      accessible
+      accessibilityLabel={`Map scale: ${label}`}
     >
       <View style={[styles.scaleContainer, { width: widthPx }]}>
         <View style={styles.bar}>

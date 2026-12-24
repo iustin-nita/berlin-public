@@ -52,8 +52,9 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
     >
       <BottomSheetScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
-          <Text style={[styles.title, { color: colors.ink }]}>Show on map</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>Show on map</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={() => { lightImpact(); setCategories(allSelected ? [...DEFAULT_ACTIVE_CATEGORIES] : CATEGORY_LIST.map((c) => c.key)); }}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
@@ -84,7 +85,7 @@ export function FilterSheet({ visible, activeCategories, onToggle, setCategories
           })}
         </View>
 
-        <Pressable onPress={onClose} style={[styles.cta, { backgroundColor: palette.blue }]}>
+        <Pressable accessibilityRole="button" onPress={onClose} style={[styles.cta, { backgroundColor: palette.blue }]}>
           <Text style={styles.ctaText}>
             Show {activeCategories.size} categor{activeCategories.size === 1 ? 'y' : 'ies'}
           </Text>
