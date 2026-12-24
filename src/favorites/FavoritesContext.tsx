@@ -20,80 +20,64 @@ const FavoritesContext = React.createContext<FavoritesContextValue | undefined>(
 
 const STORAGE_KEY = 'favorites:v2';
 
+/** Read saved favorites, including the older v1 format. Rejects when storage cannot be read. */
+async function readStoredFavorites(): Promise<FavoritesMap> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  const oldRaw = raw ? null : await AsyncStorage.getItem('favorites:v1');
+  try {
+    if (raw) return JSON.parse(raw) as FavoritesMap;
+    if (!oldRaw) return {};
+    const oldParsed = JSON.parse(oldRaw) as Record<string, FeatureProps> | FeatureProps[];
+    const items = Array.isArray(oldParsed) ? oldParsed : Object.values(oldParsed);
+    return Object.fromEntries(items.map((item) => [item.id, { ...item, dateAdded: Date.now() }]));
+  } catch (e) {
+    if (__DEV__) console.warn('[Favorites] Saved favorites are not readable', e);
+    return {};
+  }
+}
+
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [map, setMap] = React.useState<FavoritesMap>({});
 
-  // Load persisted favorites on mount, with migration from v1
-  React.useEffect(() => {
-    (async () => {
+  // Nothing is written before the saved list has been read: a write from an
+  // empty start would replace every saved favorite.
+  const [loaded, setLoaded] = React.useState(false);
+  const loading = React.useRef<Promise<void> | null>(null);
+
+  const load = React.useCallback(() => {
+    loading.current ??= (async () => {
       try {
-        // Check if AsyncStorage is available before using it
-        if (!AsyncStorage || typeof AsyncStorage.getItem !== 'function') {
-          if (__DEV__) console.warn('[Favorites] AsyncStorage not available, using in-memory storage');
-          return;
-        }
-
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as FavoritesMap;
-          setMap(parsed);
-        } else {
-          // Try migrating from v1
-          const oldRaw = await AsyncStorage.getItem('favorites:v1');
-          if (oldRaw) {
-            const oldParsed = JSON.parse(oldRaw) as Record<string, FeatureProps> | FeatureProps[];
-            const oldMap: Record<string, FeatureProps> = Array.isArray(oldParsed)
-              ? Object.fromEntries(oldParsed.map((it) => [it.id, it]))
-              : oldParsed;
-
-            // Add dateAdded timestamps (use current time for migrated items)
-            const migratedMap: FavoritesMap = Object.fromEntries(
-              Object.entries(oldMap).map(([id, item]) => [
-                id,
-                { ...item, dateAdded: Date.now() }
-              ])
-            );
-
-            setMap(migratedMap);
-            // Save migrated data to v2 storage
-            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(migratedMap));
-            if (__DEV__) console.log('[Favorites] Migrated from v1 to v2');
-          }
-        }
+        const stored = await readStoredFavorites();
+        // Keep favorites the user added while the list was still loading.
+        setMap((prev) => ({ ...stored, ...prev }));
+        setLoaded(true);
       } catch (e) {
+        loading.current = null; // try again on the next change
         if (__DEV__) console.warn('[Favorites] Failed to load from AsyncStorage, using in-memory storage', e);
       }
     })();
+    return loading.current;
   }, []);
 
-  const persist = React.useCallback(async (next: FavoritesMap) => {
-    try {
-      // Check if AsyncStorage is available before using it
-      if (!AsyncStorage || typeof AsyncStorage.setItem !== 'function') {
-        if (__DEV__) console.warn('[Favorites] AsyncStorage not available, favorites will not persist');
-        return;
-      }
-      
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch (e) {
-      if (__DEV__) console.warn('[Favorites] Failed to persist to AsyncStorage', e);
+  React.useEffect(() => { load(); }, [load]);
+
+  React.useEffect(() => {
+    if (loaded) {
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(map)).catch((e) => {
+        if (__DEV__) console.warn('[Favorites] Failed to persist to AsyncStorage', e);
+      });
+    } else if (Object.keys(map).length) {
+      load();
     }
-  }, []);
+  }, [map, loaded, load]);
 
   const isFavorite = React.useCallback((id: string) => !!map[id], [map]);
 
   const addFavorite = React.useCallback(
     (item: FeatureProps) => {
-      setMap((prev) => {
-        const next = {
-          ...prev,
-          [item.id]: { ...item, dateAdded: Date.now() }
-        };
-        persist(next);
-        return next;
-      });
+      setMap((prev) => ({ ...prev, [item.id]: { ...item, dateAdded: Date.now() } }));
     },
-    [persist]
+    []
   );
 
   const removeFavorite = React.useCallback(
@@ -102,11 +86,10 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         if (!prev[id]) return prev;
         const next = { ...prev };
         delete next[id];
-        persist(next);
         return next;
       });
     },
-    [persist]
+    []
   );
 
   const toggleFavorite = React.useCallback(
@@ -118,11 +101,10 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         } else {
           next[item.id] = { ...item, dateAdded: Date.now() };
         }
-        persist(next);
         return next;
       });
     },
-    [persist]
+    []
   );
 
   const value = React.useMemo(
