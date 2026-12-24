@@ -137,9 +137,11 @@ function mapCollection(geo: any, cat: CategoryDef): FeatureProps[] {
       }
 
       if (cat.key === 'bathing') {
+        // The city writes both "ja" and "Ja"; a missed match would hide a health warning.
+        const cyano = typeof props?.cyano === 'string' ? props.cyano.trim().toLowerCase() : null;
         common.bathing = {
           waterQuality: props?.eu_einst || undefined,
-          cyanobacteria: props?.cyano === 'ja' ? 'Warning' : props?.cyano === 'nein' ? 'None detected' : undefined,
+          cyanobacteria: cyano === 'ja' ? 'Warning' : cyano === 'nein' ? 'None detected' : undefined,
           season: props?.badesaison || undefined,
           district: props?.bezirk || undefined,
         };
