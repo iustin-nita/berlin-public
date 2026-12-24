@@ -173,9 +173,11 @@ function mapCollection(geo: any, cat: CategoryDef): FeatureProps[] {
       }
 
       if (cat.key === 'evCharging') {
+        // The city sends power as text with a decimal comma ("3,7") and null for unused slots.
         const toNum = (v: any): number | null => {
           if (typeof v === 'number') return v;
-          const n = Number(v);
+          if (typeof v !== 'string' || !v.trim()) return null;
+          const n = Number(v.replace(',', '.'));
           return Number.isFinite(n) ? n : null;
         };
         // Combine connector types from up to 4 slots
