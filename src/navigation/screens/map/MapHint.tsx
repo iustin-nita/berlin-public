@@ -1,7 +1,8 @@
 import React from 'react';
-import { AccessibilityInfo, View, Text, StyleSheet, Pressable, Animated } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { AccessibilityInfo } from 'react-native';
 
 type MapHintProps = {
   onDismiss: () => void;
