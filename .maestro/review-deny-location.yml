@@ -1,0 +1,97 @@
+# Fresh install, location denied: everything must still work (guidelines 2.1 and 5.1.1).
+appId: com.blobstudio.berlinpublic
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: unset
+- extendedWaitUntil:
+    visible: Welcome to Berlin Public
+    timeout: 60000
+- takeScreenshot: deny-01-onboarding
+- tapOn: Next
+- assertVisible: Everything You Need
+- tapOn: Next
+- assertVisible: Save & Share
+- tapOn: Next
+- assertVisible: Your Location
+- assertNotVisible: Skip
+- takeScreenshot: deny-02-location-slide
+# Only iPad rotates. Skip must never appear beside this message.
+- runFlow:
+    when:
+      true: ${FAMILY == 'iPad'}
+    commands:
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - assertVisible: Your Location
+      - assertVisible: Continue
+      - assertNotVisible: Skip
+      - takeScreenshot: deny-02b-location-slide-rotated
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertVisible: Your Location
+      - assertNotVisible: Skip
+- tapOn: Continue
+# The system prompt must appear; it is the 5.1.1(iv) rejection.
+- extendedWaitUntil:
+    visible: "Don.t Allow"
+    # The app asks at once, but an overloaded test Mac once drew the prompt 32 seconds later.
+    timeout: 60000
+- takeScreenshot: deny-03-system-prompt
+- tapOn: "Don.t Allow"
+- extendedWaitUntil:
+    visible: Open settings
+    timeout: 30000
+- takeScreenshot: deny-03b-map-loading
+- extendedWaitUntil:
+    notVisible: Loading map
+    timeout: 60000
+# The hint appears once the map is drawn, and closes by itself. A tap on it could hit the map behind it.
+- extendedWaitUntil:
+    visible: Dismiss hint
+    timeout: 10000
+    optional: true
+- extendedWaitUntil:
+    notVisible: Dismiss hint
+    timeout: 30000
+- takeScreenshot: deny-04-map
+- tapOn: Switch to list view
+- extendedWaitUntil:
+    visible: ".+, (Drinking|Toilets|BBQ|Bike Repair|EV Charging|Playgrounds|Bathing|Cool Spaces|Decorative)(, .+)?"
+    timeout: 60000
+- takeScreenshot: deny-05-list
+- tapOn:
+    text: ".+, (Drinking|Toilets|BBQ|Bike Repair|EV Charging|Playgrounds|Bathing|Cool Spaces|Decorative)(, .+)?"
+    index: 0
+- extendedWaitUntil:
+    visible: Community Status
+    timeout: 15000
+- assertNotVisible: Unavailable
+- takeScreenshot: deny-06-details
+- tapOn: Add to favorites
+- assertVisible: Remove from favorites
+# Cold restart: no crash, onboarding stays done, favourite is kept.
+- stopApp
+- launchApp:
+    permissions:
+      # Maestro allows everything on launch unless told otherwise.
+      location: never
+- extendedWaitUntil:
+    visible: Open settings
+    timeout: 60000
+- assertNotVisible: Welcome to Berlin Public
+- tapOn: "Favorites.*"
+- assertVisible: 1 saved place
+- takeScreenshot: deny-07-favorites
+- tapOn: "Map, .*"
+- tapOn: Open settings
+- assertVisible: "Contact.*"
+- assertVisible: "Privacy policy.*"
+- takeScreenshot: deny-08-settings
+- tapOn: Close
+- tapOn: Recenter map to my location
+- assertVisible: Location access is off
+- takeScreenshot: deny-09-recenter-denied
+- tapOn: Cancel

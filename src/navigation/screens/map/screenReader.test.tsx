@@ -27,7 +27,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 });
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null, MaterialCommunityIcons: () => null }));
 jest.mock('@react-navigation/elements', () => ({ Text: require('react-native').Text }));
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }), useFocusEffect: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('sonner-native', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
@@ -56,7 +56,7 @@ const buttons = () => renderer.root
 const texts = (node: any): string => typeof node === 'string' ? node : (node.children ?? []).map(texts).join('');
 
 test('vote buttons say their count and which one is my vote', async () => {
-  await render(<DetailsSheet refInstance={{ current: null }} selected={toilet} onClose={() => {}} distanceInfo={null} isOnline />);
+  await render(<DetailsSheet selected={toilet} onClose={() => {}} distanceInfo={null} isOnline />);
   const open = buttons().find((props: any) => props.accessibilityLabel === 'Open, 3 reports');
   const closed = buttons().find((props: any) => props.accessibilityLabel === 'Closed, 1 report');
   expect(open?.accessibilityState).toMatchObject({ selected: true, disabled: false });

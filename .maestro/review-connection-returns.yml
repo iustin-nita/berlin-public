@@ -1,0 +1,20 @@
+# Continues after review-no-connection.yml: the app must load everything without another tap.
+appId: com.blobstudio.berlinpublic
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    notVisible: Retry loading amenity data
+    timeout: 120000
+- extendedWaitUntil:
+    notVisible: Loading map
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: Dismiss hint
+    timeout: 30000
+- takeScreenshot: connection-03-returned
+- tapOn: Switch to list view
+- extendedWaitUntil:
+    visible: ".+, (Drinking|Toilets|BBQ|Bike Repair|EV Charging|Playgrounds|Bathing|Cool Spaces|Decorative)(, .+)?"
+    timeout: 60000
+- takeScreenshot: connection-04-returned-list

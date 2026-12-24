@@ -16,7 +16,6 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    top: 140,
     backgroundColor: 'rgba(255,255,255,0.98)',
     borderRadius: 16,
     padding: 16,
@@ -25,6 +24,7 @@ export const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
+    zIndex: 101,
   },
   stateTitle: {
     color: '#0f172a',
@@ -50,15 +50,8 @@ export const styles = StyleSheet.create({
   stateButtonPrimary: {
     backgroundColor: '#1976D2',
   },
-  stateButtonSecondary: {
-    backgroundColor: '#E2E8F0',
-  },
   stateButtonText: {
     color: '#ffffff',
-    fontWeight: '600',
-  },
-  stateButtonTextSecondary: {
-    color: '#1e293b',
     fontWeight: '600',
   },
   sheetContent: {

@@ -1,0 +1,112 @@
+# iPad only: every main control must also work after the device is rotated.
+appId: com.blobstudio.berlinpublic
+---
+- setOrientation: LANDSCAPE_LEFT
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      location: never
+- extendedWaitUntil:
+    visible: Welcome to Berlin Public
+    timeout: 60000
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Switch to list view
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: Loading map
+    timeout: 60000
+# The hint appears once the map is drawn, and closes by itself. A tap on it could hit the map behind it.
+- extendedWaitUntil:
+    visible: Dismiss hint
+    timeout: 10000
+    optional: true
+- extendedWaitUntil:
+    notVisible: Dismiss hint
+    timeout: 30000
+# Started in landscape, then portrait: no closed panel may slide into view.
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- takeScreenshot: landscape-00-portrait-after-start
+- assertNotVisible: Show on map
+- tapOn: Switch to list view
+- extendedWaitUntil:
+    visible: Switch to map view
+    timeout: 30000
+- tapOn: Switch to map view
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd
+- repeat:
+    times: 5
+    commands:
+      - tapOn: Switch to list view
+      - extendedWaitUntil:
+          visible: Switch to map view
+          timeout: 30000
+      - tapOn: Switch to map view
+      - extendedWaitUntil:
+          visible: Switch to list view
+          timeout: 30000
+- takeScreenshot: landscape-01-map
+# The same after a search with all categories on, turning before each round.
+- tapOn: Open filters
+- extendedWaitUntil:
+    visible: Show on map
+    timeout: 15000
+- takeScreenshot: landscape-02-filters
+- tapOn: Select all
+- tapOn: Show 9 categories
+- tapOn: Search address in Berlin
+- inputText: Alexanderplatz
+- pressKey: Enter
+- waitForAnimationToEnd
+- repeat:
+    times: 3
+    commands:
+      - setOrientation: PORTRAIT
+      - waitForAnimationToEnd
+      - assertNotVisible: Show on map
+      - setOrientation: LANDSCAPE_LEFT
+      - waitForAnimationToEnd
+      - tapOn: Switch to list view
+      - extendedWaitUntil:
+          visible: Switch to map view
+          timeout: 30000
+      - tapOn: Switch to map view
+      - extendedWaitUntil:
+          visible: Switch to list view
+          timeout: 30000
+- tapOn: Switch to list view
+- extendedWaitUntil:
+    visible: ".+, (Drinking|Toilets|BBQ|Bike Repair|EV Charging|Playgrounds|Bathing|Cool Spaces|Decorative)(, .+)?"
+    timeout: 60000
+- tapOn:
+    text: ".+, (Drinking|Toilets|BBQ|Bike Repair|EV Charging|Playgrounds|Bathing|Cool Spaces|Decorative)(, .+)?"
+    index: 0
+- extendedWaitUntil:
+    visible: Community Status
+    timeout: 30000
+- takeScreenshot: landscape-03-details
+- tapOn: Add to favorites
+- assertVisible: Remove from favorites
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd
+- assertVisible: Community Status
+- assertNotVisible: Show on map
+- takeScreenshot: landscape-04-details-portrait
+- setOrientation: LANDSCAPE_RIGHT
+- waitForAnimationToEnd
+- tapOn: "Favorites.*"
+- extendedWaitUntil:
+    visible: 1 saved place
+    timeout: 15000
+- takeScreenshot: landscape-05-favorites
+- tapOn: "Map, .*"
+- tapOn: Open settings
+- extendedWaitUntil:
+    visible: "Contact.*"
+    timeout: 15000
+- takeScreenshot: landscape-06-settings
+- tapOn: Close
+- setOrientation: PORTRAIT

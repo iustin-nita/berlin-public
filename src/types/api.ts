@@ -32,22 +32,23 @@ export type FeatureProps = {
   // Bathing spots
   bathing?: {
     waterQuality?: string;
-    cyanobacteria?: string;
-    season?: string;
+    algaeHistory?: boolean;
+    infoUrl?: string;
     district?: string;
   };
   // Cool spaces
   coolSpace?: {
     hours?: string;
-    wheelchairAccessible?: boolean | null;
+    wheelchairAccess?: 'yes' | 'limited' | 'no';
     spaceType?: string;
     district?: string;
   };
   // BBQ areas
   bbq?: {
+    address?: string;
     bookingUrl?: string;
     fee?: string;
-    rules?: string;
+    rulesUrl?: string;
     district?: string;
   };
   // Bike repair stations
@@ -66,7 +67,7 @@ export type FeatureProps = {
   // Playgrounds
   playground?: {
     area?: number | null;
-    equipment?: string;
+    details?: string;
     district?: string;
   };
 };

@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-const METERS_PER_PIXEL_AT_EQUATOR = 156543.03392;
+// At zoom 0, for MapLibre's 512 px world.
+const METERS_PER_PIXEL_AT_EQUATOR = 78271.51696;
 const DEFAULT_TARGET_WIDTH = 120;
 const MIN_WIDTH = 48;
 const NICE_STEPS = [1, 2, 5];

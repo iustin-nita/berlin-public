@@ -72,6 +72,7 @@ export function SearchBar({ onResult, viewMode, onToggleView }: SearchBarProps) 
         autoCorrect={false}
         autoCapitalize="words"
         accessibilityLabel="Search address in Berlin"
+        maxFontSizeMultiplier={1.3}
       />
       {searching ? <ActivityIndicator size="small" accessibilityLabel="Searching" /> : null}
       {query.length > 0 ? (
@@ -83,6 +84,7 @@ export function SearchBar({ onResult, viewMode, onToggleView }: SearchBarProps) 
         onPress={() => { lightImpact(); onToggleView(); }}
         accessibilityRole="button"
         accessibilityLabel={viewMode === 'map' ? 'Switch to list view' : 'Switch to map view'}
+        hitSlop={6}
         style={[styles.toggle, { backgroundColor: colors.surface3 }]}
       >
         <Feather name={viewMode === 'map' ? 'list' : 'map'} size={17} color={colors.ink2} />

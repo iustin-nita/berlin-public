@@ -8,6 +8,11 @@ type ChoiceBarProps = {
   onPick: (f: FeatureProps) => void;
 };
 
+/** Name of a place in the chooser. Chargers add their power, because many share one address. */
+export function getChoiceLabel({ title, evCharging }: FeatureProps): string {
+  return evCharging?.powerKw != null ? `${title} · ${evCharging.powerKw} kW` : title;
+}
+
 export function ChoiceBar({ candidates, onPick }: ChoiceBarProps) {
   if (candidates.length <= 1) return null;
   return (
@@ -20,10 +25,10 @@ export function ChoiceBar({ candidates, onPick }: ChoiceBarProps) {
             style={styles.choiceItem}
             onPress={() => onPick(c)}
             accessibilityRole="button"
-            accessibilityLabel={[c.title, getCategoryByKey(c.type ?? '')?.label].filter(Boolean).join(', ')}
+            accessibilityLabel={[getChoiceLabel(c), getCategoryByKey(c.type ?? '')?.label].filter(Boolean).join(', ')}
           >
             <Text numberOfLines={1} style={styles.choiceText}>
-              {c.title}
+              {getChoiceLabel(c)}
             </Text>
           </Pressable>
         ))}
@@ -38,6 +43,8 @@ const styles = StyleSheet.create({
     left: 14,
     right: 14,
     bottom: 96,
+    // Above the search bar and chips, which it reaches in a short iPad window.
+    zIndex: 13,
     backgroundColor: 'rgba(255,255,255,0.98)',
     borderRadius: 18,
     padding: 14,
