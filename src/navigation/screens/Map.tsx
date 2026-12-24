@@ -39,9 +39,10 @@ import { usePreferences } from '../../preferences/PreferencesContext';
 import { palette } from '../../constants/tokens';
 import { useTheme } from '../../hooks/useTheme';
 import { lightImpact } from '../../utils/haptics';
-import { getWalkingInfo, haversineDistance } from './map/utils';
+import { getWalkingInfo, haversineDistance, sortByDistance } from './map/utils';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
+const MARKER_HITBOX = { top: 15, right: 15, bottom: 15, left: 15 };
 const BERLIN_CENTER: [number, number] = [13.405, 52.52];
 const INITIAL_ZOOM = 12;
 
@@ -241,8 +242,10 @@ export function MapScreen() {
     }
   }, [pendingFeature, styleLoaded, features, activeCategories, clearPendingFeature, toggleCategory, flyTo]);
 
-  const featureCollection = React.useMemo(() => {
-    return {
+  // Passed to the map as text: GeoJSONSource would otherwise turn the whole
+  // collection (2 MB with all categories) into text again on every render.
+  const mapData = React.useMemo(() => {
+    return JSON.stringify({
       type: 'FeatureCollection',
       features: features.map((f) => ({
         type: 'Feature',
@@ -258,7 +261,7 @@ export function MapScreen() {
           coordinates: f.coordinates,
         },
       })),
-    } as const;
+    });
   }, [features]);
 
   const selectedId = selected?.id ?? '';
@@ -429,13 +432,11 @@ export function MapScreen() {
     return layers;
   }, [selectedId, makeSelectedIconSize, activeCategories, markerIconSize]);
 
-  // Features sorted by distance for list view
-  const sortedFeatures = React.useMemo(() => {
-    if (!userLocation) return features;
-    return [...features].sort((a, b) =>
-      haversineDistance(userLocation, a.coordinates) - haversineDistance(userLocation, b.coordinates)
-    );
-  }, [features, userLocation]);
+  // Features sorted by distance, only while the list is open
+  const sortedFeatures = React.useMemo(
+    () => (viewMode === 'list' && userLocation ? sortByDistance(features, userLocation) : features),
+    [features, userLocation, viewMode]
+  );
 
   // The card explains the problem and offers Retry, so other banners stay hidden with it.
   const showStateCard = viewMode === 'map' && !selected && !filterOpen
@@ -454,6 +455,55 @@ export function MapScreen() {
     setViewMode('map');
     flyTo(item.coordinates, 15, 800);
   }, [flyTo]);
+
+  const handleMarkerPress = async (e: any) => {
+    e.stopPropagation?.();
+    const feat = e.nativeEvent?.features?.[0];
+    if (!feat) return;
+    markUserAction();
+    const props: any = feat.properties;
+    if (props?.cluster) {
+      const coord = getFeatureCoordinate(feat);
+      if (!coord) return;
+      let nextZoom = Math.min(Math.max(cameraZoom + 2, 13), 17);
+      try {
+        const clusterId = props.cluster_id;
+        if (clusterId != null && sourceRef.current?.getClusterExpansionZoom) {
+          nextZoom = await sourceRef.current.getClusterExpansionZoom(clusterId);
+        }
+      } catch {
+        // fall back to heuristic zoom
+      }
+      flyTo(coord, nextZoom, 500);
+      return;
+    }
+    if (showMapHint) handleDismissHint();
+    const nonCluster = (e.nativeEvent?.features || []).filter((f: any) => !f.properties?.cluster);
+    const tappedIds = new Set<string>(nonCluster.map((f: any) => String(f.properties?.id ?? f.id)));
+    // Up to 53 chargers share one address; offer entries that read the same only once.
+    const distinct = new Map<string, FeatureProps>();
+    for (const it of features) {
+      if (!tappedIds.has(it.id)) continue;
+      const label = getChoiceLabel(it);
+      if (!distinct.has(label)) distinct.set(label, it);
+    }
+    const tapped = Array.from(distinct.values()).slice(0, 6);
+    if (tapped.length > 1) {
+      // Let the user pick first; the details sheet would cover the choices.
+      setSelected(null);
+      setCandidates(tapped);
+      return;
+    }
+    setCandidates([]);
+    const id = String(props?.id ?? feat.id);
+    const found = features.find((it) => it.id === id);
+    if (found) setSelected(found);
+  };
+  // Keep one function for the map source, so that it only renders when its data
+  // or layers change, not each time the map moves.
+  const latestMarkerPress = React.useRef(handleMarkerPress);
+  latestMarkerPress.current = handleMarkerPress;
+  const onMarkerPress = React.useCallback((e: any) => latestMarkerPress.current(e), []);
 
   if (!mapboxReady) {
     return (
@@ -522,54 +572,12 @@ export function MapScreen() {
             <GeoJSONSource
               id="fountains"
               ref={sourceRef}
-              data={featureCollection as any}
+              data={mapData}
               cluster
               clusterRadius={44}
               clusterMaxZoom={13}
-              hitbox={{ top: 15, right: 15, bottom: 15, left: 15 }}
-              onPress={async (e: any) => {
-                e.stopPropagation?.();
-                const feat = e.nativeEvent?.features?.[0];
-                if (!feat) return;
-                markUserAction();
-                const props: any = feat.properties;
-                if (props?.cluster) {
-                  const coord = getFeatureCoordinate(feat);
-                  if (!coord) return;
-                  let nextZoom = Math.min(Math.max(cameraZoom + 2, 13), 17);
-                  try {
-                    const clusterId = props.cluster_id;
-                    if (clusterId != null && sourceRef.current?.getClusterExpansionZoom) {
-                      nextZoom = await sourceRef.current.getClusterExpansionZoom(clusterId);
-                    }
-                  } catch {
-                    // fall back to heuristic zoom
-                  }
-                  flyTo(coord, nextZoom, 500);
-                  return;
-                }
-                if (showMapHint) handleDismissHint();
-                const nonCluster = (e.nativeEvent?.features || []).filter((f: any) => !f.properties?.cluster);
-                const tappedIds = new Set<string>(nonCluster.map((f: any) => String(f.properties?.id ?? f.id)));
-                // Up to 53 chargers share one address; offer entries that read the same only once.
-                const distinct = new Map<string, FeatureProps>();
-                for (const it of features) {
-                  if (!tappedIds.has(it.id)) continue;
-                  const label = getChoiceLabel(it);
-                  if (!distinct.has(label)) distinct.set(label, it);
-                }
-                const tapped = Array.from(distinct.values()).slice(0, 6);
-                if (tapped.length > 1) {
-                  // Let the user pick first; the details sheet would cover the choices.
-                  setSelected(null);
-                  setCandidates(tapped);
-                  return;
-                }
-                setCandidates([]);
-                const id = String(props?.id ?? feat.id);
-                const found = features.find((it) => it.id === id);
-                if (found) setSelected(found);
-              }}
+              hitbox={MARKER_HITBOX}
+              onPress={onMarkerPress}
             >
               {shapeLayers}
             </GeoJSONSource>
