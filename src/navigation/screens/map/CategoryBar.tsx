@@ -14,7 +14,7 @@ type CategoryBarProps = {
 };
 
 export function CategoryBar({ activeCategories, onToggle, onOpenFilters }: CategoryBarProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   return (
     <ScrollView
       horizontal
@@ -29,9 +29,9 @@ export function CategoryBar({ activeCategories, onToggle, onOpenFilters }: Categ
         style={[styles.filtersChip, { backgroundColor: '#0f172a' }, shadow('chip', '#0f172a')]}
       >
         <Feather name="sliders" size={14} color="#ffffff" />
-        <Text style={styles.filtersLabel}>Filters</Text>
+        <Text style={styles.filtersLabel} maxFontSizeMultiplier={1.3}>Filters</Text>
         <View style={styles.filtersBadge}>
-          <Text style={styles.filtersBadgeText}>{activeCategories.size}</Text>
+          <Text style={styles.filtersBadgeText} maxFontSizeMultiplier={1.3}>{activeCategories.size}</Text>
         </View>
       </Pressable>
 
@@ -51,8 +51,9 @@ export function CategoryBar({ activeCategories, onToggle, onOpenFilters }: Categ
               active && { backgroundColor: cat.color, borderColor: cat.color },
             ]}
           >
-            <CategoryIcon categoryKey={cat.key} size={14} color={active ? '#ffffff' : cat.color} />
+            <CategoryIcon categoryKey={cat.key} size={14} color={active ? '#ffffff' : isDark ? colors.ink2 : cat.color} />
             <Text
+              maxFontSizeMultiplier={1.3}
               style={[
                 styles.chipLabel,
                 { color: colors.ink2 },

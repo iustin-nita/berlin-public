@@ -53,7 +53,7 @@ export function useCommunityStatus(featureId: string | null) {
   ) => {
     if (!featureId || pending.current.has(featureId)) return;
     pending.current.add(featureId);
-    setState((previous) => ({ ...previous, submitting: true, error: null }));
+    setState((previous) => ({ ...previous, submitting: true }));
     try {
       const result = await submitReport(featureId, reportStatus, coordinates);
       if (!result.success) throw new Error(result.error || 'Could not save your report.');
@@ -63,7 +63,6 @@ export function useCommunityStatus(featureId: string | null) {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not save your report. Please try again.';
-      if (currentId.current === featureId) setState((previous) => ({ ...previous, error: message }));
       // Also after the sheet was closed: otherwise the user believes the vote counted.
       toast.error('Report not saved', { description: message });
     } finally {

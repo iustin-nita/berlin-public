@@ -11,14 +11,20 @@ import type { MarkerStyle } from '../../constants/markerAssets';
 import { lightImpact } from '../../utils/haptics';
 
 const logoSource = require('../../../assets/logo.png');
+const SUPPORT_EMAIL = 'contact@blobstudio.dev';
+
+// mailto has no handler when Mail is not installed, so the fallback names the address.
+function openLink(url: string, failureMessage: string) {
+  Linking.openURL(url).catch(() => toast.error(failureMessage));
+}
 
 export function Settings() {
   const navigation = useNavigation<any>();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { markerStyle, setMarkerStyle } = usePreferences();
 
   const handleShowTutorial = async () => {
-    await AsyncStorage.removeItem('hasCompletedOnboarding:v1');
+    await AsyncStorage.removeItem('hasCompletedOnboarding:v1').catch(() => {});
     navigation.reset({ index: 0, routes: [{ name: 'Onboarding' }] });
   };
 
@@ -36,16 +42,29 @@ export function Settings() {
           colors={colors}
           icon={<Feather name="info" size={17} color={palette.blue} />}
           label="About & data sources"
-          value="Berlin Open Data"
-          last
-          onPress={() => toast('Data: Berlin Open Data (WFS)', { description: 'Amenity data © Geoportal Berlin' })}
+          value="Geoportal Berlin"
+          onPress={() => openLink('https://www.berlin.de/sen/sbw/stadtdaten/geoportal/', 'Could not open Geoportal Berlin')}
+        />
+        <Row
+          colors={colors}
+          icon={<Feather name="map" size={17} color={palette.blue} />}
+          label="Map credits"
+          value="OpenStreetMap"
+          onPress={() => openLink('https://www.openstreetmap.org/copyright', 'Could not open map credits')}
+        />
+        <Row
+          colors={colors}
+          icon={<Feather name="mail" size={17} color={palette.blue} />}
+          label="Contact"
+          value={SUPPORT_EMAIL}
+          onPress={() => openLink(`mailto:${SUPPORT_EMAIL}`, `Write to ${SUPPORT_EMAIL}`)}
         />
         <Row
           colors={colors}
           icon={<Feather name="shield" size={17} color={palette.blue} />}
           label="Privacy policy"
           last
-          onPress={() => Linking.openURL('https://github.com/iustin-nita/berlin-public/blob/main/PRIVACY_POLICY.md').catch(() => toast.error('Could not open privacy policy'))}
+          onPress={() => openLink('https://github.com/iustin-nita/berlin-public/blob/main/PRIVACY_POLICY.md', 'Could not open privacy policy')}
         />
       </Card>
 
@@ -65,9 +84,18 @@ export function Settings() {
       ) : null}
 
       <View style={styles.footer}>
-        <Image source={logoSource} style={styles.footerLogo} />
+        <Image source={logoSource} style={[styles.footerLogo, isDark && { backgroundColor: '#ffffff', borderRadius: 6 }]} />
         <Text style={[styles.footerText, { color: colors.faint }]}>Berlin Public · Made in Kreuzberg</Text>
         <Text style={[styles.footerCredit, { color: colors.faint }]}>Amenity data © Geoportal Berlin</Text>
+        <Pressable
+          onPress={() => openLink('https://creativecommons.org/licenses/by/4.0/', 'Could not open the licence')}
+          accessibilityRole="link"
+        >
+          <Text style={[styles.footerCredit, { color: colors.faint }]}>
+            Bathing water: Geoportal Berlin / Badegewässerqualität, CC BY 4.0, adapted
+          </Text>
+        </Pressable>
+        <Text style={[styles.footerCredit, { color: colors.faint }]}>Map © OpenStreetMap contributors · OpenMapTiles · OpenFreeMap</Text>
       </View>
     </ScrollView>
   );
@@ -99,11 +127,15 @@ function Row({ colors, icon, label, value, last, onPress }: RowProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      // Without a label VoiceOver also reads the icon characters.
+      accessibilityLabel={value ? `${label}, ${value}` : label}
       style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline2 }]}
     >
       <View style={[styles.iconBox, { backgroundColor: colors.blueSoft }]}>{icon}</View>
-      <Text style={[styles.rowLabel, { color: colors.ink }]}>{label}</Text>
-      {value ? <Text style={[styles.rowValue, { color: colors.faint }]}>{value}</Text> : null}
+      <View style={styles.rowText}>
+        <Text style={[styles.rowLabelText, { color: colors.ink }]}>{label}</Text>
+        {value ? <Text style={[styles.rowValue, { color: colors.faint }]}>{value}</Text> : null}
+      </View>
       <Feather name="chevron-right" size={18} color={colors.faint} />
     </Pressable>
   );
@@ -148,12 +180,15 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 16, paddingVertical: 12 },
   iconBox: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { flex: 1, fontSize: 15.5, fontWeight: '600' },
-  rowValue: { fontSize: 14 },
+  // The value moves below the label when both do not fit, for example with large text.
+  rowText: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 2 },
+  rowLabelText: { flexShrink: 1, fontSize: 15.5, fontWeight: '600' },
+  rowValue: { flexShrink: 1, fontSize: 14 },
   segmented: { flexDirection: 'row', borderRadius: 10, padding: 3, gap: 3 },
   segment: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8 },
   segmentText: { fontSize: 13, fontWeight: '700' },
   footer: { alignItems: 'center', marginTop: 6, gap: 8 },
   footerLogo: { width: 30, height: 30, resizeMode: 'contain' },
   footerText: { fontSize: 12.5 },
-  footerCredit: { fontSize: 11.5 },
+  footerCredit: { fontSize: 11.5, textAlign: 'center' },
 });

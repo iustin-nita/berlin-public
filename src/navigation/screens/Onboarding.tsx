@@ -1,20 +1,24 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
+  ScrollView,
   StyleSheet,
-  Dimensions,
   TouchableOpacity,
+  useWindowDimensions,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   useSharedValue,
+  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   interpolate,
   Extrapolate,
   type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { Feather } from '@expo/vector-icons';
@@ -23,8 +27,6 @@ import { CategoryIcon } from '../../components/CategoryIcon';
 import { CATEGORY_LIST } from '../../constants/categories';
 import { palette, shadow } from '../../constants/tokens';
 import { useTheme } from '../../hooks/useTheme';
-
-const { width, height } = Dimensions.get('window');
 
 const SLIDES: {
   id: number;
@@ -57,10 +59,10 @@ const SLIDES: {
   },
   {
     id: 4,
-    title: 'Enable Location',
-    description: 'Allow location access for distances and nearby search',
+    title: 'Your Location',
+    description: 'See where you are on the map and how far each place is',
     iconName: 'map-pin',
-    subtitle: 'Your location stays on your device',
+    subtitle: 'You choose on the next screen. The app works without it.',
     isLocationSlide: true,
   },
 ];
@@ -68,9 +70,10 @@ const SLIDES: {
 interface DotProps {
   index: number;
   scrollX: SharedValue<number>;
+  width: number;
 }
 
-function Dot({ index, scrollX }: DotProps) {
+function Dot({ index, scrollX, width }: DotProps) {
   const animatedStyle = useAnimatedStyle(() => {
     const inputRange = [
       (index - 1) * width,
@@ -102,11 +105,27 @@ function Dot({ index, scrollX }: DotProps) {
 }
 
 export function Onboarding() {
-  const { isDark, colors } = useTheme();
+  const { colors } = useTheme();
+  // Read the width live: iPad rotation and resizable windows change it while
+  // onboarding is open, and paging depends on it.
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const scrollViewRef = useRef<Animated.ScrollView>(null);
   const scrollX = useSharedValue(0);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const isFinishing = useRef(false);
+  // When the tutorial is replayed iOS will not ask again, so leave out the slide that says it will.
+  const [locationDecided, setLocationDecided] = useState(false);
+  const slides = locationDecided ? SLIDES.filter((slide) => !slide.isLocationSlide) : SLIDES;
+
+  useEffect(() => {
+    let mounted = true;
+    Location.getForegroundPermissionsAsync()
+      .then(({ status }) => { if (mounted) setLocationDecided(status !== 'undetermined'); })
+      .catch(() => {});
+    return () => { mounted = false; };
+  }, []);
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -114,49 +133,57 @@ export function Onboarding() {
     },
   });
 
-  const handleScroll = (event: any) => {
-    const offsetX = event.nativeEvent.contentOffset.x;
-    const index = Math.round(offsetX / width);
-    setCurrentIndex(index);
-  };
+  // Track the visible slide during the swipe, not only when momentum ends, so
+  // Skip never shows next to the location message.
+  useAnimatedReaction(
+    () => Math.round(scrollX.value / width),
+    (index, previous) => {
+      if (index !== previous) scheduleOnRN(setCurrentIndex, index);
+    },
+  );
 
-  const handleSkip = async () => {
-    await AsyncStorage.setItem('hasCompletedOnboarding:v1', 'true');
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'HomeTabs' }],
+  // Keep the same slide in view when the window size changes. Only the user's own
+  // swipes and taps set this; the visible index is briefly wrong during a rotation.
+  const chosenIndex = useRef(0);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      scrollViewRef.current?.scrollTo({ x: width * chosenIndex.current, animated: false });
     });
-  };
+    return () => cancelAnimationFrame(frame);
+  }, [width]);
 
   const handleNext = () => {
-    if (currentIndex < SLIDES.length - 1) {
-      scrollViewRef.current?.scrollTo({
-        x: width * (currentIndex + 1),
-        animated: true,
-      });
-    }
+    chosenIndex.current = Math.min(currentIndex + 1, slides.length - 1);
+    scrollViewRef.current?.scrollTo({ x: width * chosenIndex.current, animated: true });
   };
 
-  const handleGetStarted = async () => {
+  // App Review 5.1.1(iv): every exit from onboarding must lead to the system
+  // location prompt; no path may dismiss the pre-permission message without it.
+  const handleFinish = async () => {
+    if (isFinishing.current) return;
+    isFinishing.current = true;
     try {
       await Location.requestForegroundPermissionsAsync();
     } catch {}
-    await AsyncStorage.setItem('hasCompletedOnboarding:v1', 'true');
+    // A storage failure must not trap the user on this screen.
+    await AsyncStorage.setItem('hasCompletedOnboarding:v1', 'true').catch(() => {});
     navigation.reset({
       index: 0,
       routes: [{ name: 'HomeTabs' }],
     });
   };
 
-  const isLastSlide = currentIndex === SLIDES.length - 1;
+  const isLastSlide = currentIndex >= slides.length - 1;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.topRow}>
+      <View style={[styles.topRow, { paddingTop: insets.top + 12 }]}>
         <BrandMark imageSize={26} spacing={8} textStyle={styles.brandText} />
-        <TouchableOpacity onPress={handleSkip} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text style={styles.skipText}>Skip</Text>
-        </TouchableOpacity>
+        {!isLastSlide && (
+          <TouchableOpacity onPress={handleFinish} accessibilityRole="button" hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}>
+            <Text style={[styles.skipText, { color: colors.accent }]}>Skip</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <Animated.ScrollView
@@ -165,12 +192,19 @@ export function Onboarding() {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onScroll={scrollHandler}
-        onMomentumScrollEnd={handleScroll}
+        onMomentumScrollEnd={(event) => {
+          chosenIndex.current = Math.min(Math.round(event.nativeEvent.contentOffset.x / width), slides.length - 1);
+        }}
         scrollEventThrottle={16}
         style={styles.scrollView}
       >
-        {SLIDES.map((slide) => (
-          <View key={slide.id} style={styles.slide}>
+        {slides.map((slide) => (
+          <ScrollView
+            key={slide.id}
+            style={{ width }}
+            contentContainerStyle={styles.slide}
+            showsVerticalScrollIndicator={false}
+          >
             {slide.iconName ? (
               <View style={styles.iconContainer}>
                 <Feather name={slide.iconName} size={52} color="#1a56db" />
@@ -188,26 +222,27 @@ export function Onboarding() {
             <Text style={[styles.title, { color: colors.text }]}>{slide.title}</Text>
             <Text style={[styles.description, { color: colors.textSecondary }]}>{slide.description}</Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>{slide.subtitle}</Text>
-          </View>
+          </ScrollView>
         ))}
       </Animated.ScrollView>
 
       <View style={styles.dotsContainer}>
-        {SLIDES.map((_, index) => (
-          <Dot key={index} index={index} scrollX={scrollX} />
+        {slides.map((_, index) => (
+          <Dot key={index} index={index} scrollX={scrollX} width={width} />
         ))}
       </View>
 
-      <View style={styles.bottomContainer}>
+      <View style={[styles.bottomContainer, { paddingBottom: Math.max(insets.bottom, 16) + 10 }]}>
         {isLastSlide ? (
           <TouchableOpacity
             style={styles.getStartedButton}
-            onPress={handleGetStarted}
+            onPress={handleFinish}
+            accessibilityRole="button"
           >
-            <Text style={styles.getStartedText}>Get Started</Text>
+            <Text style={styles.getStartedText}>Continue</Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
+          <TouchableOpacity style={styles.nextButton} onPress={handleNext} accessibilityRole="button">
             <Text style={styles.nextText}>Next</Text>
           </TouchableOpacity>
         )}
@@ -225,7 +260,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 64,
     paddingHorizontal: 22,
   },
   brandText: {
@@ -242,8 +276,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   slide: {
-    width,
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 40,
@@ -310,7 +343,9 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     paddingHorizontal: 28,
-    paddingBottom: 44,
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
   },
   nextButton: {
     backgroundColor: '#1a56db',
