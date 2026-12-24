@@ -13,7 +13,7 @@ type ListViewItemProps = {
   onPress: (item: FeatureProps) => void;
 };
 
-export function ListViewItem({ item, userLocation, onPress }: ListViewItemProps) {
+export const ListViewItem = React.memo(function ListViewItem({ item, userLocation, onPress }: ListViewItemProps) {
   const { colors } = useTheme();
   const cat = getCategoryByKey(item.type ?? 'drinking');
   const distanceText = React.useMemo(() => {
@@ -47,7 +47,7 @@ export function ListViewItem({ item, userLocation, onPress }: ListViewItemProps)
       ) : null}
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

@@ -21,6 +21,14 @@ export function haversineDistance(
   return R * c;
 }
 
+/** Nearest first. Computes each distance once instead of on every comparison. */
+export function sortByDistance(features: FeatureProps[], from: [number, number]): FeatureProps[] {
+  return features
+    .map((feature) => ({ feature, distance: haversineDistance(from, feature.coordinates) }))
+    .sort((a, b) => a.distance - b.distance)
+    .map(({ feature }) => feature);
+}
+
 export function formatDistance(meters: number): string {
   if (meters < 950) return `${Math.round(meters)} m`;
   const km = meters / 1000;

@@ -37,10 +37,11 @@ import { usePreferences } from '../../preferences/PreferencesContext';
 import { palette } from '../../constants/tokens';
 import { useTheme } from '../../hooks/useTheme';
 import { lightImpact } from '../../utils/haptics';
-import { haversineDistance, formatDistance, walkingEta } from './map/utils';
+import { haversineDistance, formatDistance, sortByDistance, walkingEta } from './map/utils';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 const BERLIN_CENTER: [number, number] = [13.405, 52.52];
+const MARKER_HITBOX = { top: 15, right: 15, bottom: 15, left: 15 };
 
 export function MapScreen() {
   const { isDark, colors } = useTheme();
@@ -205,8 +206,10 @@ export function MapScreen() {
     }
   }, [pendingFeature, styleLoaded, features, activeCategories, clearPendingFeature, toggleCategory]);
 
-  const featureCollection = React.useMemo(() => {
-    return {
+  // Passed to the map as text: GeoJSONSource would otherwise turn the whole
+  // collection (2 MB with all categories) into text again on every render.
+  const mapData = React.useMemo(() => {
+    return JSON.stringify({
       type: 'FeatureCollection',
       features: features.map((f) => ({
         type: 'Feature',
@@ -222,7 +225,7 @@ export function MapScreen() {
           coordinates: f.coordinates,
         },
       })),
-    } as const;
+    });
   }, [features]);
 
   const selectedId = selected?.id ?? '';
@@ -392,13 +395,11 @@ export function MapScreen() {
     return layers;
   }, [selectedId, makeSelectedIconSize, activeCategories, markerIconSize]);
 
-  // Features sorted by distance for list view
-  const sortedFeatures = React.useMemo(() => {
-    if (!userLocation) return features;
-    return [...features].sort((a, b) =>
-      haversineDistance(userLocation, a.coordinates) - haversineDistance(userLocation, b.coordinates)
-    );
-  }, [features, userLocation]);
+  // Features sorted by distance, only while the list is open
+  const sortedFeatures = React.useMemo(
+    () => (viewMode === 'list' && userLocation ? sortByDistance(features, userLocation) : features),
+    [features, userLocation, viewMode]
+  );
 
   const handleToggleView = React.useCallback(() => {
     lightImpact();
@@ -415,6 +416,49 @@ export function MapScreen() {
       duration: 800,
     });
   }, []);
+
+  const handleMarkerPress = async (e: any) => {
+    e.stopPropagation?.();
+    const feat = e.nativeEvent?.features?.[0];
+    if (!feat) return;
+    const props: any = feat.properties;
+    if (props?.cluster) {
+      const coord = getFeatureCoordinate(feat);
+      if (!coord) return;
+      let nextZoom = Math.min(Math.max(cameraZoom + 2, 13), 17);
+      try {
+        const clusterId = props.cluster_id;
+        if (clusterId != null && sourceRef.current?.getClusterExpansionZoom) {
+          nextZoom = await sourceRef.current.getClusterExpansionZoom(clusterId);
+        }
+      } catch {
+        // fall back to heuristic zoom
+      }
+      cameraRef.current?.flyTo({ center: coord as any, zoom: nextZoom, duration: 500 });
+      return;
+    }
+    if (showMapHint) handleDismissHint();
+    const nonCluster = (e.nativeEvent?.features || []).filter((f: any) => !f.properties?.cluster);
+    if (nonCluster.length > 1) {
+      const list: FeatureProps[] = [];
+      for (const f of nonCluster.slice(0, 6)) {
+        const id = String((f.properties as any)?.id ?? f.id);
+        const found = features.find((it) => it.id === id);
+        if (found) list.push(found);
+      }
+      setCandidates(list);
+    } else {
+      setCandidates([]);
+    }
+    const id = String(props?.id ?? feat.id);
+    const found = features.find((it) => it.id === id);
+    if (found) setSelected(found);
+  };
+  // Keep one function for the map source, so that it only renders when its data
+  // or layers change, not each time the map moves.
+  const latestMarkerPress = React.useRef(handleMarkerPress);
+  latestMarkerPress.current = handleMarkerPress;
+  const onMarkerPress = React.useCallback((e: any) => latestMarkerPress.current(e), []);
 
   if (!mapboxReady) {
     return (
@@ -472,48 +516,12 @@ export function MapScreen() {
             <GeoJSONSource
               id="fountains"
               ref={sourceRef}
-              data={featureCollection as any}
+              data={mapData}
               cluster
               clusterRadius={44}
               clusterMaxZoom={13}
-              hitbox={{ top: 15, right: 15, bottom: 15, left: 15 }}
-              onPress={async (e: any) => {
-                e.stopPropagation?.();
-                const feat = e.nativeEvent?.features?.[0];
-                if (!feat) return;
-                const props: any = feat.properties;
-                if (props?.cluster) {
-                  const coord = getFeatureCoordinate(feat);
-                  if (!coord) return;
-                  let nextZoom = Math.min(Math.max(cameraZoom + 2, 13), 17);
-                  try {
-                    const clusterId = props.cluster_id;
-                    if (clusterId != null && sourceRef.current?.getClusterExpansionZoom) {
-                      nextZoom = await sourceRef.current.getClusterExpansionZoom(clusterId);
-                    }
-                  } catch {
-                    // fall back to heuristic zoom
-                  }
-                  cameraRef.current?.flyTo({ center: coord as any, zoom: nextZoom, duration: 500 });
-                  return;
-                }
-                if (showMapHint) handleDismissHint();
-                const nonCluster = (e.nativeEvent?.features || []).filter((f: any) => !f.properties?.cluster);
-                if (nonCluster.length > 1) {
-                  const list: FeatureProps[] = [];
-                  for (const f of nonCluster.slice(0, 6)) {
-                    const id = String((f.properties as any)?.id ?? f.id);
-                    const found = features.find((it) => it.id === id);
-                    if (found) list.push(found);
-                  }
-                  setCandidates(list);
-                } else {
-                  setCandidates([]);
-                }
-                const id = String(props?.id ?? feat.id);
-                const found = features.find((it) => it.id === id);
-                if (found) setSelected(found);
-              }}
+              hitbox={MARKER_HITBOX}
+              onPress={onMarkerPress}
             >
               {shapeLayers}
             </GeoJSONSource>
