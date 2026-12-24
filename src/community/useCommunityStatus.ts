@@ -62,11 +62,10 @@ export function useCommunityStatus(featureId: string | null) {
         toast.success('Report saved', { description: 'Thank you for sharing the current status of this amenity.' });
       }
     } catch (error) {
-      if (currentId.current === featureId) {
-        const message = error instanceof Error ? error.message : 'Could not save your report. Please try again.';
-        setState((previous) => ({ ...previous, error: message }));
-        toast.error('Report not saved', { description: message });
-      }
+      const message = error instanceof Error ? error.message : 'Could not save your report. Please try again.';
+      if (currentId.current === featureId) setState((previous) => ({ ...previous, error: message }));
+      // Also after the sheet was closed: otherwise the user believes the vote counted.
+      toast.error('Report not saved', { description: message });
     } finally {
       pending.current.delete(featureId);
       if (currentId.current === featureId) setState((previous) => ({ ...previous, submitting: false }));
