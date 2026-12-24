@@ -224,6 +224,8 @@ export function useCachedFountainsData(): UseCachedDataReturn {
   );
   const [selectionLoaded, setSelectionLoaded] = useState(false);
   const requests = useRef(new Map<CategoryKey, Promise<CacheData>>());
+  // Downloads of this session, so a new selection does not repeat them.
+  const downloaded = useRef(new Map<CategoryKey, CacheData>());
 
   const activeRecords = useMemo(() => Array.from(activeCategories).map((key) => records[key]), [activeCategories, records]);
   const features = useMemo(() => activeRecords.flatMap((record) => record?.data ?? []), [activeRecords]);
@@ -276,9 +278,11 @@ export function useCachedFountainsData(): UseCachedDataReturn {
   }, []);
 
   // Share promises between refreshes and category changes so no result is lost.
-  const fetchCategory = useCallback((key: CategoryKey): Promise<CacheData> => {
+  const fetchCategory = useCallback((key: CategoryKey, force: boolean): Promise<CacheData> => {
     const pending = requests.current.get(key);
     if (pending) return pending;
+    const existing = downloaded.current.get(key);
+    if (!force && existing && Date.now() - existing.timestamp <= CACHE_MAX_AGE) return Promise.resolve(existing);
     const request = (async () => {
       const cat = CATEGORIES[key];
       const response = await fetchWithTimeout(cat.wfsUrl);
@@ -287,6 +291,7 @@ export function useCachedFountainsData(): UseCachedDataReturn {
         throw new Error('Invalid amenity response');
       }
       const record = { data: mapCollection(geo, cat), timestamp: Date.now() };
+      downloaded.current.set(key, record);
       // Storage failure must not discard a successful network response.
       await AsyncStorage.setItem(CACHE_KEY_PREFIX + key, JSON.stringify(record)).catch(() => {});
       return record;
@@ -295,9 +300,9 @@ export function useCachedFountainsData(): UseCachedDataReturn {
     return request;
   }, []);
 
-  const fetchActive = useCallback(async () => {
+  const fetchActive = useCallback(async (force: boolean) => {
     const keys = Array.from(activeCategories);
-    const results = await Promise.allSettled(keys.map(fetchCategory));
+    const results = await Promise.allSettled(keys.map((key) => fetchCategory(key, force)));
     const updates: Partial<Record<CategoryKey, CacheData>> = {};
     const failed: string[] = [];
     results.forEach((result, index) => {
@@ -309,7 +314,7 @@ export function useCachedFountainsData(): UseCachedDataReturn {
 
   const refresh = useCallback(async () => {
     setError(null);
-    const result = await fetchActive();
+    const result = await fetchActive(true);
     setRecords((previous) => ({ ...previous, ...result.updates }));
     setError(result.error);
   }, [fetchActive]);
@@ -336,7 +341,7 @@ export function useCachedFountainsData(): UseCachedDataReturn {
       if (!mounted) return;
       setRecords((previous) => ({ ...cached, ...previous }));
       if (Object.values(cached).some((record) => record.data.length)) setLoading(false);
-      const result = await fetchActive();
+      const result = await fetchActive(false);
       if (mounted) {
         setRecords((previous) => ({ ...previous, ...result.updates }));
         setError(result.error);
