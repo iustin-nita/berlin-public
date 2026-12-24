@@ -41,6 +41,23 @@ import { haversineDistance, formatDistance, walkingEta } from './map/utils';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 
 const BERLIN_CENTER: [number, number] = [13.405, 52.52];
+const RECENTER_WAIT_MS = 3000;
+
+/** A position at most 10 s old. Rejects after maxWaitMs, or waits for a fix when it is null. */
+async function getFreshPosition(maxWaitMs: number | null): Promise<Location.LocationObject> {
+  const locate = async () =>
+    (await Location.getLastKnownPositionAsync({ maxAge: 10_000 })) ?? Location.getCurrentPositionAsync({});
+  if (maxWaitMs === null) return locate();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Location timed out')), maxWaitMs);
+  });
+  try {
+    return await Promise.race([locate(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function MapScreen() {
   const { isDark, colors } = useTheme();
@@ -256,11 +273,15 @@ export function MapScreen() {
         }
         setHasLocationPermission(true);
       }
+      // userLocation is only read once at startup, so ask again: the user may
+      // have walked on since. Keep the last known point if no fix is available.
       let target: [number, number] | null = userLocation;
-      if (!target) {
-        const loc = await Location.getCurrentPositionAsync({});
+      try {
+        const loc = await getFreshPosition(userLocation ? RECENTER_WAIT_MS : null);
         target = [loc.coords.longitude, loc.coords.latitude];
         setUserLocation(target);
+      } catch (e) {
+        if (__DEV__) console.warn('[Map] Failed to refresh location', e);
       }
       if (!target) return;
       cameraRef.current?.flyTo({
